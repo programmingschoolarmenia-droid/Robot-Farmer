@@ -1,12 +1,4 @@
 {
-  "friends.nshan.name": "Nshan",
-  "friends.nshan.lines.0": "Hi, I'm Nshan! Let's see what we're up to now.",
-  "friends.nshan.lines.1": "I play on this farm too. Here's your quest.",
-  "friends.nshan.lines.2": "One step at a time. No need to rush.",
-  "friends.erik.name": "Erik",
-  "friends.erik.lines.0": "I'm Erik. I got stuck here too, and here's what helped me.",
-  "friends.erik.lines.1": "Never give up, just like Ronaldo! Listen.",
-  "friends.erik.lines.2": "Here's a little hint. The rest is up to you.",
   "starterCode": "// Write your code here.\n// Bridgy will show you how.\n\n",
   "intro.0.text": "Hi there! I'm Bridgy, the robot farmer of this farm. I'm so happy you came!",
   "intro.1.text": "My little helper, the drone, works on the farm. But the drone can't do anything on its own. Someone has to tell it what to do.",

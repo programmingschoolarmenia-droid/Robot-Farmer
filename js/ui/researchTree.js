@@ -10,9 +10,10 @@ const PAD = 30;
 const BIG_W = 190; // research.json → big: a card as large as the world it opens (css/tree.css)
 
 export class ResearchTree {
-  constructor({ app, game, onBuy, onClose }) {
+  constructor({ app, game, quests = null, onBuy, onClose }) {
     this.app = app;
     this.game = game;
+    this.quests = quests;
     this.onBuy = onBuy;
     this.onClose = onClose;
     this.el = null;
@@ -124,7 +125,7 @@ export class ResearchTree {
       if (e.key === 'Escape') this.close();
     };
     document.addEventListener('keydown', this.keyHandler);
-    this.fit();
+    this.fit(selectId);
     this.refresh();
     if (selectId) this.select(selectId);
     this.unback = onBack(() => this.close()); // the phone's Back key closes it
@@ -363,15 +364,33 @@ export class ResearchTree {
     this.canvas.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
   }
 
-  // Fit the tree to the screen width (the tree can be scrolled down). Phones start with the
-  // root card in the middle (the details open as a bottom sheet there).
-  fit() {
+  // Fit the tree to the screen width (the tree can be scrolled down). Phones start with one card
+  // (id, else focusId) in the middle, high enough to stay above the details' bottom sheet.
+  fit(id = null) {
     const r = this.body.getBoundingClientRect();
     const s = Math.max(0.6, Math.min(1.05, (r.width - 360) / this.treeW, r.width / this.treeW));
     let x = Math.max(10, (r.width - 340 - this.treeW * s) / 2);
-    if (mobileQuery.matches) x = r.width / 2 - (this.cardXY(this.game.research.nodes[0].id).x + CARD_W / 2) * s;
-    this.view = { s, x, y: 6 };
+    let y = 6;
+    if (mobileQuery.matches) {
+      const c = this.cardXY(id || this.focusId());
+      x = r.width / 2 - (c.x + CARD_W / 2) * s;
+      y = Math.min(6, r.height / 3 - (c.y + CARD_H / 2) * s);
+    }
+    this.view = { s, x, y };
     this.applyView();
+  }
+
+  // The card a phone opens on: the one the current quest asks to buy, else the deepest card the
+  // student can afford, else the root.
+  focusId() {
+    const research = this.game.research;
+    const q = this.quests && this.quests.current();
+    const goal = q && q.goals.find((g) => g.type === 'research' && research.byId.has(g.id) && research.level(g.id) < (g.level || 1));
+    if (goal) return goal.id;
+    const depth = (n) => (this.layout.pos.get(n.id) || { depth: -1 }).depth;
+    let best = null;
+    for (const n of research.nodes) if (research.state(n.id) === 'affordable' && (!best || depth(n) > depth(best))) best = n;
+    return (best || research.nodes[0]).id;
   }
 
   pan(dx, dy) {

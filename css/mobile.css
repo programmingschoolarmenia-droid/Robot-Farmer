@@ -681,6 +681,9 @@
   .seg button {
     flex: 1;
   }
+  .challenge-task span {
+    -webkit-line-clamp: 4; /* the longest task (en/ru) needs 4 lines at 320 px */
+  }
 }
 
 /* Phones held sideways: Bridgy beside the login form; the control bar and the

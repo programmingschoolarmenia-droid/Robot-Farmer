@@ -42,7 +42,7 @@ Other rules they stated:
 - Armenian transliterated command names are primary (`tnkel()`, `havaqel()`, `gnal(Aj)`, directions Verev/Nerqev/Aj/Dzax). English names still work but stay hidden. JavaScript keywords stay English.
 - Transliteration: յ=y, ը=e, ղ/խ=x, ք=q, ծ=c, ճ=ch. Spelling matters (Buyser, Darchnaguyn, Badrjan). Keep old spellings as aliases in `config/aliases.json`. New code names go in the plan for approval before building.
 - Research gates JS features. There is one short quiz per JS lesson (wrong answers explain, no penalty). The help book (`config/guide.json`) shows only unlocked items.
-- Only Bridgy teaches. Student friends Erik and Nshan (photos of real students) speak only in the help menu: Nshan = «Ի՞նչ անեմ հիմա», Erik = «Հուշում տուր»; Bridgy appears first, then the student image fades in.
+- Only Bridgy teaches. The student friends Erik and Nshan (photos of real students, help menu) and their village-request photos were **removed on 2026-11-28** for Google Play's Families policy: Bridgy answers «Ի՞նչ անեմ հիմա» and «Հուշում տուր»; village requests use drawn boys Davit (`face: boy`) and Tigran (`face: pupil`) in the same list slots (saved boards point to villagers by index). Never add photos of real children.
 - Everything a teacher might change lives in `config/*.json`, checked by the validator in `js/core/config.js`.
 
 ## Tech
@@ -141,7 +141,7 @@ Repair buildings little by little (Bridge, Mill, Jam house, Bakery/tonir, Greenh
 
 ### Events (10-29, 041fd25)
 - Festivals on real Yerevan dates (Trndez, Easter, Vardavar, Navasard, Knowledge Day, Teacher's Day, New Year/Christmas), 2–3 days, bonus for everyone, hidden objects found with `hototel()` (distance) and `porel()`; a miss moves the object. Festival hats, festival ranking, decoration, Bridgy greetings. Teacher can force one in `events.json → today`.
-- Secret notes from villagers, dug up with `gtnel()` (a separate command so a miss can't fail a note); a failed note comes back later; Erik gives free hints; 30+ notes, stars and a hat.
+- Secret notes from villagers, dug up with `gtnel()` (a separate command so a miss can't fail a note); a failed note comes back later; free hints in the help menu; 30+ notes, stars and a hat.
 - Weekly challenge: a separate clean full-screen page opened only from the School, fresh test farm every run, the main farm pauses, deterministic, fastest time wins, unlimited tries, top 3 get a hat, everyone who solves gets Stars, winner's code shown in the School. No code-rule tasks (the user removed them).
 - About 30 stickers. Perfection % (research 50 / village 20 / ranch 30) shown in profile, card, leaderboard and top bar.
 

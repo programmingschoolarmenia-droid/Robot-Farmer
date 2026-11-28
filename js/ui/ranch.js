@@ -57,7 +57,7 @@ export class RanchScreen {
           (this.backBtn = h('button', { class: 'btn ranch-back-button', title: t('ui.ranchBack'), onclick: () => this.close() }, icon(app.sprites, 'farm'), h('span', { class: 'btn-label' }, t('ui.ranchBack')))),
         );
     const topbar = challenge
-      ? [h('div', { class: 'challenge-task' }, h('b', {}, icon(app.sprites, 'cap'), ` ${challenge.task.name}`), h('span', {}, challenge.task.about)), this.loomBtn, this.bestChip, this.timeChip, h('button', { class: 'btn', title: t('ui.challengeBack'), onclick: () => this.close() }, '⬅', h('span', { class: 'btn-label' }, t('ui.challengeBack')))]
+      ? [h('div', { class: 'challenge-task', title: challenge.task.about, onclick: (e) => e.currentTarget.classList.toggle('open') }, h('b', {}, icon(app.sprites, 'cap'), ` ${challenge.task.name}`), h('span', {}, challenge.task.about)), this.loomBtn, this.bestChip, this.timeChip, h('button', { class: 'btn', title: t('ui.challengeBack'), onclick: () => this.close() }, '⬅', h('span', { class: 'btn-label' }, t('ui.challengeBack')))]
       : [
           h('div', { class: 'logo' }, h('span', { class: 'ranch-logo' }, icon(app.sprites, 'ranch')), h('span', {}, t('ui.ranchTitle'))),
           this.questSlot,

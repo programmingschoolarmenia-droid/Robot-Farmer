@@ -182,13 +182,13 @@
     },
     "villagers": [
       {
-        "name": "Էրիկ",
-        "portrait": "assets/friends/erik.png",
+        "name": "Դավիթ",
+        "face": "boy",
         "lines": ["Ֆուտբոլից հետո շատ եմ սովածանում։ Կբերե՞ս {amount} {item}։", "Ուզում եմ ընկերներիս հյուրասիրել։ Ինձ պետք է {amount} {item}։"]
       },
       {
-        "name": "Նշան",
-        "portrait": "assets/friends/nshan.png",
+        "name": "Տիգրան",
+        "face": "pupil",
         "lines": ["Գյուղի համար նոր նախագիծ ունեմ։ Ինձ պետք է {amount} {item}։", "Քայլ առ քայլ ենք գյուղը վերականգնում։ Կօգնե՞ս՝ {amount} {item}։"]
       },
       {

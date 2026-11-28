@@ -89,7 +89,7 @@ export class ChallengeScreen {
       h(
         'header',
         { class: 'topbar' },
-        h('div', { class: 'challenge-task' }, h('b', {}, icon(app.sprites, 'cap'), ` ${task.name}`), h('span', {}, task.about)),
+        h('div', { class: 'challenge-task', title: task.about, onclick: (e) => e.currentTarget.classList.toggle('open') }, h('b', {}, icon(app.sprites, 'cap'), ` ${task.name}`), h('span', {}, task.about)),
         this.bestChip,
         this.timeChip,
         h('button', { class: 'btn', title: t('ui.challengeBack'), onclick: () => this.close() }, '⬅', h('span', { class: 'btn-label' }, t('ui.challengeBack'))),

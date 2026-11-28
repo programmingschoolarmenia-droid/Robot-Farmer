@@ -28,7 +28,7 @@ This file is the one source of truth for every translator and reviewer (people a
 
 **Bridgy** is a cheerful, slightly silly robot who loves the farm and loves code. He is warm, short-spoken, a little goofy, never sarcastic, never preachy, never babyish. He celebrates small wins. When a joke or pun doesn't work in your language, write a new joke that does, at the same spot. Robot sounds: «Բիփ-բուփ» → "Beep-boop" / «Бип-буп».
 
-**Erik and Nshan** are two real students who help a friend: casual, friendly, peer-to-peer.
+**Davit and Tigran** (village boys, drawn faces) ask for things in village requests: casual, friendly. (Erik and Nshan, photos of real students, were removed on 2026-11-28 for Google Play.)
 
 **Villagers** speak like warm village neighbours (Grandma Anahit is a grandmother, Little Lilit is a small girl).
 
@@ -84,7 +84,7 @@ The game is proudly Armenian. Keep the Armenian names; explain them briefly the 
 | դրամ, ֏ | dram, ֏ | драм, ֏ | Armenian money |
 | Սևան | Lake Sevan | Севан | |
 
-Names of people: Bridgy / Бриджи, Erik / Эрик, Nshan / Ншан, Grandma Anahit / бабушка Анаит, Siranush the baker / пекарь Сирануш, Aram the fisherman / рыбак Арам, Little Lilit / маленькая Лилит.
+Names of people: Bridgy / Бриджи, Davit / Давид, Tigran / Тигран, Grandma Anahit / бабушка Анаит, Siranush the baker / пекарь Сирануш, Aram the fisherman / рыбак Арам, Little Lilit / маленькая Лилит.
 
 ## 4. Glossary (one translation per thing, everywhere)
 

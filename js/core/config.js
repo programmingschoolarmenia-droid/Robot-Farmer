@@ -502,7 +502,7 @@ export function validateConfig(config) {
       rq.villagers.forEach((v, i) => {
         const ok = isObj(v) && typeof v.name === 'string' && (isIcon(v.face) || typeof v.portrait === 'string');
         if (!ok || !Array.isArray(v.lines) || !v.lines.length || !v.lines.every((l) => typeof l === 'string')) {
-          err(V, `requests.villagers[${i}]`, 'Պետք է լինի { "name": "…", "face": "granny" (granny, cook, fisher, girl) կամ "portrait": "assets/…png", "lines": ["… {amount} {item} …"] }');
+          err(V, `requests.villagers[${i}]`, 'Պետք է լինի { "name": "…", "face": "granny" (granny, cook, fisher, girl, boy, pupil) կամ "portrait": "assets/…png", "lines": ["… {amount} {item} …"] }');
         }
       });
   }

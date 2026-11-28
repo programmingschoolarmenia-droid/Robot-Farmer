@@ -1418,6 +1418,8 @@ function icons(book) {
     ['cook', '#e8b48a', PAL.darkBrown, 'cook'],
     ['fisher', '#d9a27a', PAL.brown, 'hat'],
     ['girl', '#f2c6a0', PAL.amber, 'bows'],
+    ['boy', '#e8b48a', PAL.darkBrown, 'cap'],
+    ['pupil', '#f2c6a0', PAL.brown, 'glasses'],
   ]) book.put(`face:${name}`, face(skin, hair, extra));
 }
 
@@ -2024,13 +2026,15 @@ function wagon() {
 // A villager's face for the order lists: skin, hair and one thing that tells them apart.
 function face(skin, hair, extra) {
   const p = new Pixels();
-  p.rect(3, 13, 10, 3, extra === 'cook' ? PAL.white : extra === 'fisher' ? PAL.green : PAL.purple);
+  p.rect(3, 13, 10, 3, { cook: PAL.white, hat: PAL.green, cap: PAL.brightRed, glasses: PAL.blue }[extra] || PAL.purple);
   p.disc(8, 8, 5, skin);
   p.ellipse(8, 4.5, 5.5, 2.6, hair);
   if (extra === 'scarf') p.ellipse(8, 4, 6.5, 3, PAL.brightRed).rect(2, 6, 2, 5, PAL.brightRed).rect(12, 6, 2, 5, PAL.brightRed);
   if (extra === 'cook') p.rect(4, 0, 8, 4, PAL.white).rect(3, 3, 10, 1, PAL.lightGrey);
   if (extra === 'hat') p.rect(3, 2, 10, 2, PAL.olive || PAL.darkGreen).rect(1, 4, 14, 1, PAL.darkGreen);
   if (extra === 'bows') p.disc(3, 5, 1.6, PAL.pink).disc(13, 5, 1.6, PAL.pink);
+  if (extra === 'cap') p.ellipse(8, 3.5, 5.5, 2.5, PAL.brightRed).rect(8, 5, 6, 1, PAL.brightRed);
+  if (extra === 'glasses') p.rect(5, 8, 3, 2, '#dff3ff').rect(9, 8, 3, 2, '#dff3ff').rect(4, 7, 9, 1, PAL.outline);
   p.set(6, 8, PAL.outline).set(10, 8, PAL.outline);
   p.line(7, 11, 9, 11, PAL.soilLight);
   if (extra === 'scarf') p.set(5, 7, PAL.grey).set(11, 7, PAL.grey);

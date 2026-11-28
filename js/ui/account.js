@@ -46,13 +46,32 @@ const streakOf = (r, today) => (r.streakDay === today || r.streakDay === prevDay
 
 // Players and carpets a player reported stay hidden for them (Google Play's «block»): app.prefs.hidden
 // holds player ids and «week~id» carpets, and is saved with the farm, so every computer hides them.
-export const isHidden = (app, ...keys) => keys.some((k) => ((app.prefs && app.prefs.hidden) || []).includes(k));
+// Guests and start-screen visitors can't send a report: theirs stay hidden in this browser (HIDDEN_KEY).
+const HIDDEN_KEY = 'hidden';
+const browserHidden = (app) => {
+  try {
+    return JSON.parse(app.account.adapter.get(HIDDEN_KEY)) || [];
+  } catch {
+    return [];
+  }
+};
+export const isHidden = (app, ...keys) => {
+  const list = [...((app.prefs && app.prefs.hidden) || []), ...browserHidden(app)];
+  return keys.some((k) => list.includes(k));
+};
 
 // Reports a player or a contest carpet (what: see Accounts.report) after one question; true when sent.
-export async function reportContent(app, what) {
+// local: only hide it in this browser (no account to send it from).
+export async function reportContent(app, what, local = app.account.isGuest) {
   const t = app.i18n.t;
-  const text = t(what.kind === 'carpet' ? 'ui.reportCarpetAsk' : 'ui.reportPlayerAsk', { name: what.name });
-  if (!(await confirmModal(app.i18n, { title: t('ui.report'), text, okLabel: t('ui.report') }))) return false;
+  const carpet = what.kind === 'carpet';
+  const ask = local ? (carpet ? 'ui.reportLocalCarpetAsk' : 'ui.reportLocalPlayerAsk') : carpet ? 'ui.reportCarpetAsk' : 'ui.reportPlayerAsk';
+  if (!(await confirmModal(app.i18n, { title: t('ui.report'), text: t(ask, { name: what.name }), okLabel: t('ui.report') }))) return false;
+  if (local) {
+    app.account.adapter.set(HIDDEN_KEY, JSON.stringify([...browserHidden(app), carpet ? `${what.week}~${what.target}` : what.target]));
+    app.toast(t('ui.reportLocalDone'));
+    return true;
+  }
   try {
     const key = await app.account.report(what);
     app.prefs.hidden = [...(app.prefs.hidden || []), key];
@@ -159,7 +178,7 @@ export class LoginScreen {
     }
     const reg = tab === 'register';
     this.error.textContent = '';
-    this.rule.textContent = reg ? `${t('ui.nameRule')} ${t('ui.passwordRule')}` : '';
+    this.rule.textContent = reg ? `${t('ui.nameRule')} ${t('ui.realName')} ${t('ui.passwordRule')}` : '';
     this.terms.hidden = !reg;
     this.pass.autocomplete = reg ? 'new-password' : 'current-password';
     this.submit.textContent = t(reg ? 'ui.registerButton' : 'ui.loginButton');
@@ -378,13 +397,13 @@ function openCard(app, r, ctx) {
     }
   };
   const teacher = account.isAdmin && r.id !== account.user.id;
-  // A player reports another one (only inside the game: on the start screen nobody plays yet).
+  // A player reports another one. Guests and the start screen (no ctx.me: nobody plays yet) only hide them here.
   const report = async (close) => {
-    if (!(await reportContent(app, { kind: 'player', target: r.id, name: r.name, cells: r.carpet }))) return;
+    if (!(await reportContent(app, { kind: 'player', target: r.id, name: r.name, cells: r.carpet }, !ctx.me))) return;
     close();
     ctx.reload();
   };
-  const reportable = ctx.me && r.id !== ctx.me.id && !account.isAdmin;
+  const reportable = !account.isAdmin && r.id !== (account.user && account.user.id);
   openModal({
     title: t('ui.cardTitle'),
     width: 'min(420px, calc(100vw - 32px))',
@@ -535,7 +554,7 @@ const openRename = (app, onRename, closeProfile) =>
 
 // A guest keeps the farm: a new name and password (the registration rules).
 export const openKeepFarm = (app, onKeep, onDone = () => {}) =>
-  nameForm(app, { title: 'ui.guestKeep', hints: ['ui.guestKeepHint', 'ui.nameRule', 'ui.passwordRule', 'ui.termsAgree'], label: 'ui.username', save: 'ui.guestKeep', done: 'ui.guestKept', fresh: true }, onKeep, onDone);
+  nameForm(app, { title: 'ui.guestKeep', hints: ['ui.guestKeepHint', 'ui.nameRule', 'ui.realName', 'ui.passwordRule', 'ui.termsAgree'], label: 'ui.username', save: 'ui.guestKeep', done: 'ui.guestKept', fresh: true }, onKeep, onDone);
 
 // A name + password form. keys: ui text keys; fresh: a new password (for the browser's password keeper).
 function nameForm(app, keys, onSubmit, onDone) {

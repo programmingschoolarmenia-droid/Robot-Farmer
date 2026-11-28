@@ -178,7 +178,7 @@ export class LoomScreen {
               : guest
                 ? null
                 : h('button', { class: 'btn btn-sm', disabled: e.liked, onclick: act(() => app.account.likeCarpet(this.week(), e.id)) }, t(e.liked ? 'ui.contestLiked' : 'ui.contestLike')),
-            e.id !== me && !guest && !app.account.isAdmin
+            e.id !== me && !app.account.isAdmin
               ? h(
                   'button',
                   {

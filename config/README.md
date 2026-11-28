@@ -253,7 +253,7 @@ A `label` with code (`tnkel()`, `while`…) should use the Armenian command name
 * `reactions` — random short lines (`questDone`, `errorIntro`, `research`, …).
 * `credits` — pages shown after the final research.
 * `portraits` — Bridgy images per emotion (replace with your own pictures if you like).
-* `friends` — Bridgy's two student friends: **Nshan** answers «Ի՞նչ անեմ հիմա», **Erik** gives the hints from «Հուշում տուր» (both only in the «Բրիջի, օգնի՛ր» menu). Each has a `name`, a `portrait` (in `assets/friends/`) and short `lines`, one of which is said first. Remove a friend and Bridgy speaks again.
+* `friends` (optional, none since 2026-11-28) — a friend who answers in the «Բրիջի, օգնի՛ր» menu instead of Bridgy: `nshan` answers «Ի՞նչ անեմ հիմա», `erik` gives the hints from «Հուշում տուր». Each has a `name`, a `portrait` (`assets/…png`) and short `lines`, one of which is said first. Without it Bridgy speaks. Don't use photos of real children (Google Play's Families policy).
 
 ## aliases.json
 The Armenian names of the game commands. Left = the internal (English) name, right = a list

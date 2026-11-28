@@ -17,7 +17,8 @@ const readJson = async (file, fallback) => { try { return JSON.parse(await readF
 
 async function loadReports() {
   const files = (await readdir(ROOT)).filter(f => f.endsWith('.json') && f !== 'decisions.json').sort().reverse();
-  return Promise.all(files.map(async f => ({ file: f, ...(await readJson(join(ROOT, f), { items: [] })) })));
+  const reports = await Promise.all(files.map(async f => ({ file: f, ...(await readJson(join(ROOT, f), { items: [] })) })));
+  return reports.filter(r => Array.isArray(r.items)); // skip other JSON here, e.g. the balance simulator's
 }
 
 async function writeToFix(reports, decisions) {

@@ -22,7 +22,7 @@ Your job: propose **exactly 5** new mechanics, ideas or interesting things to ad
 - **It teaches programming.** The best ideas make a student want to write a new kind of code: a loop, a function, an array, an object, recursion, events, `Math`, sorting, searching, a smarter algorithm. Say which JS concept it exercises.
 - **It is fun for a 9–17 year old** and gives a reason to come back.
 - **It is small and fits.** The owner said: "i dont want to add too many things to make it trash bin". Prefer an idea that deepens what exists (farm, village, ranch, events, market, calendar) over a new system. Simple UI; extra explanations go behind a "?" button.
-- **It is our own.** Not a copy of The Farmer Was Replaced, Stardew Valley or any other game. Armenian culture, Bridgy, Erik and Nshan are strengths.
+- **It is our own.** Not a copy of The Farmer Was Replaced, Stardew Valley or any other game. Armenian culture and Bridgy are strengths. Never photos of real children.
 - **It respects the rules:** no ready-to-paste code for students, Armenian UI text, code-drawn pixel icons (no emojis as pictures), no slowdown on weak school PCs, never erase students' data, no server (clients are authoritative).
 - Mix the 5: for example 2 mechanics, 1 teaching idea, 1 social or class idea, 1 small delight. At least one should be small enough to build in a day.
 

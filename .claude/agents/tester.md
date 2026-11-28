@@ -119,7 +119,7 @@ Parts and their checklists: `tests/tester/*.md`, one file per part (`ls tests/te
 - **UI language:** all UI text is Armenian and simple. Report English text, broken Armenian, text overflow and cut-off words. Transliteration: յ=y, ը=e, ղ/խ=x, ք=q, ծ=c, ճ=ch.
 - **No emojis as pictures.** Icons are code-drawn pixel art. Report any emoji used as a picture. Only ▶ ⏸ ⏭ ⏹ ⏱ ⚠ ✓ ✕ may stay as text symbols.
 - **"null" on screen:** `h()` or `replaceChildren` given `null` renders the word "null". Look for it (`document.body.innerText.includes('null')`) and for "undefined" and "NaN".
-- **Bridgy** must always be closable. Erik and Nshan appear only in the help menu.
+- **Bridgy** must always be closable. No photos of real students anywhere (removed 2026-11-28).
 - **Help book** (`config/guide.json`) shows only unlocked items.
 - **Config:** a broken `config/*.json` must be caught by the validator in `js/core/config.js` with a clear message, not a white screen. Test this on a COPY of the game in the temp folder, never on the real config.
 - **Cheating:** there is no server, so scores and market limits can be cheated with browser tools. This is known and accepted. Don't report it as a bug unless the cheat breaks other players or crashes the game.

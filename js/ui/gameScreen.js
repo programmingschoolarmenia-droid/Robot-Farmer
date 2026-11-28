@@ -220,7 +220,7 @@ export class GameScreen {
         if (q) this.bridgy.say([{ emotion: 'happy', text: `${q.title}. ${q.text}` }], { key: 'menu', replaceSame: true, interrupt: true });
       },
     });
-    this.research = new ResearchTree({ app, game, onBuy: (id, card) => this.onResearchBought(id, card) });
+    this.research = new ResearchTree({ app, game, quests: this.quests, onBuy: (id, card) => this.onResearchBought(id, card) });
     this.villageView = new VillageView({ app, game, onStory: (b) => this.bridgy.say(b.story, { key: `story:${b.id}`, interrupt: true }), extra: (b, state) => this.schoolPart(b, state) });
     // While the ranch is open, Bridgy helps with the ranch (its quests, commands and errors).
     this.glowing = [];
@@ -1305,7 +1305,12 @@ export class GameScreen {
       quests: this.quests.toSave(),
       ui: { ...this.ui, prefs: this.prefs },
     };
-    this.app.account.saveLocal(this.lastData);
+    // A full device keeps the save only in memory: a farm with no online copy (a guest's, local mode) says so once.
+    const { account } = this.app;
+    if (!account.saveLocal(this.lastData) && (account.isGuest || !account.online) && !this.storageWarned) {
+      this.storageWarned = true;
+      this.app.toast(this.app.i18n.t(account.isGuest ? 'ui.storageFullGuest' : 'ui.storageFull'), 'warn');
+    }
     this.cloudDirty = true;
     this.dirty = false;
   }
