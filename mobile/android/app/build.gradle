@@ -31,9 +31,12 @@ android {
     }
     buildTypes {
         release {
-            if (System.getenv('ANDROID_KEYSTORE')) signingConfig signingConfigs.release
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // without the upload key (the emulator test in android.yml) the release build is signed with the debug key
+            signingConfig System.getenv('ANDROID_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
+            // R8 drops the unused Android library code (the 7 MB classes.dex); Capacitor brings its own keep rules
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

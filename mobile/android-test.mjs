@@ -1,8 +1,8 @@
 // Plays the app on a real Android (emulator) and checks it, like tests/play.mjs does in Chrome:
-// installs the debug APK, registers a local account, runs a program, checks the game loop, the Code tab,
+// installs the APK, registers a local account, runs a program, checks the game loop, the Code tab,
 // that it stays portrait when the phone turns, the on-screen keyboard, the Back key and a start without internet. Screenshots and the log go to OUT.
 // The APK must be a test build (npm run web:test): no live Firebase keys inside.
-// Run (with adb and a started emulator): node android-test.mjs <app-debug.apk> [OUT folder]
+// Run (with adb and a started emulator): node android-test.mjs <app.apk> [OUT folder]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,7 +19,7 @@ mkdirSync(OUT, { recursive: true });
 
 const shot = (name) => writeFileSync(join(OUT, `${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }));
 
-// ---- the app's WebView over the DevTools protocol (debug builds allow it)
+// ---- the app's WebView over the DevTools protocol (debug builds, and the test build with webContentsDebuggingEnabled, allow it)
 async function connect() {
   let socket;
   // The socket of this app process (a closed one can still be listed for a moment after a restart).

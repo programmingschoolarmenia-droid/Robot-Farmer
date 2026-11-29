@@ -13,7 +13,11 @@ const WWW = fileURLToPath(new URL('www/', import.meta.url));
 const PARTS = ['index.html', 'privacy.html', 'js', 'css', 'config', 'assets', 'vendor'];
 // The source pictures of Bridgy and the drone are not used by the game, and Android's WebView always
 // plays the Ogg music (js/audio.js picks MP3 only where Ogg can't play): 5.3 MB less to download.
-const SKIP = new Set(['assets/originals', 'assets/audio/apricot-afternoon.mp3'].map((p) => join(GAME, p)));
+// The game reads only config/<name>.json and config/<lang>/<name>.json (js/core/config.js): the teacher's
+// README and the translators' stamps (_source.json, used by tools/i18n.mjs) stay out.
+const SKIP = new Set(
+  ['assets/originals', 'assets/audio/apricot-afternoon.mp3', 'config/README.md', 'config/en/_source.json', 'config/ru/_source.json'].map((p) => join(GAME, p)),
+);
 // A current Chrome user agent makes Google Fonts answer with woff2 files.
 const UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36';
 

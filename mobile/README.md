@@ -1,13 +1,14 @@
 # Android app (Capacitor)
 
 The app is the website game inside an Android window. `copy-web.mjs` copies the game into `www/`
-(with its fonts, so it works offline; without `assets/originals/` and the MP3 copy of the music, which
-the app never loads) and never changes the game files. `www/` is not in git.
+(with its fonts, so it works offline; without `assets/originals/`, the MP3 copy of the music,
+`config/README.md` and the translators' `_source.json` stamps, which the app never loads) and never changes the game files. `www/` is not in git.
 
 ## Test build (every push that changes `mobile/`)
 
 GitHub's **Android** workflow builds a test APK (local accounts, no live keys) and plays it on an
-Android emulator with `android-test.mjs`: login, a program, the Code tab, the keyboard, turning the
+Android emulator. It is the release build, shrunk by R8 exactly like the Play AAB (signed with the debug
+key, WebView debugging on), so a keep rule R8 got wrong shows up here first with `android-test.mjs`: login, a program, the Code tab, the keyboard, turning the
 phone, the Back key and a start without internet. The report, screenshots and APK are in the run's
 `android-report` download.
 
