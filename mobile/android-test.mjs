@@ -110,7 +110,8 @@ await step('farm', async () => {
   await sleep(1500);
   shot('2-farm');
   await p.evaluate(`(() => { const s = bridgysFarm.screen; s.editor.setCode(s.game.activeScript, ${JSON.stringify(PROGRAM)}); s.run(); })()`);
-  await sleep(3000);
+  // the emulator draws only 5–7 frames a second, so a fixed wait was sometimes too short: wait for the end line
+  await p.waitFor(`!!bridgysFarm.screen.editor.console.body.querySelector('.console-line.ok, .console-line.error')`, 'the program to end', 20000).catch(() => {});
   const r = await p.evaluate(`(() => { const c = bridgysFarm.screen.editor.console.body; return { ok: !!c.querySelector('.console-line.ok'), errors: c.querySelectorAll('.console-line.error').length, log: c.innerText.trim().slice(-300) }; })()`);
   if (!r.ok || r.errors) problems.push(`the program did not finish cleanly; console: ${r.log}`);
   const frames = await loopFrames(p);
