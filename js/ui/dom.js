@@ -28,13 +28,16 @@ window.addEventListener(
 export const closeOnTap = (el, close) => tapAways.set(el, close);
 
 // Android's back key (and the browser's Back): each open window, view or Bridgy's dialog registers
-// with onBack(close), and Back closes the one on top instead of leaving the game. The game keeps one
-// history step per open thing (steps are all alike, so any order of closing works). A window closed
-// by its own button calls the returned function, and its step goes again. A step is never added
-// while our own history.go() is on its way (Chrome would land on the wrong step), only after it.
+// with onBack(close, el), and Back closes the one on top instead of leaving the game: the one drawn
+// highest (el's z-index, so Bridgy's dialog goes before the research tree under it even when the tree
+// opened later), the newest of those first. The game keeps one history step per open thing (steps
+// are all alike, so any order of closing works). A window closed by its own button calls the returned
+// function, and its step goes again. A step is never added while our own history.go() is on its way
+// (Chrome would land on the wrong step), only after it.
 const backStack = [];
 let steps = 0; // history steps the game has added
 let moving = false; // our history.go() hasn't landed yet
+const layer = (entry) => (entry.el && parseInt(getComputedStyle(entry.el).zIndex, 10)) || 0;
 function syncSteps() {
   if (moving) return;
   if (steps > backStack.length) {
@@ -50,8 +53,8 @@ function syncSteps() {
     }
   }
 }
-export function onBack(close) {
-  const entry = { close };
+export function onBack(close, el = null) {
+  const entry = { close, el };
   backStack.push(entry);
   syncSteps();
   return () => {
@@ -66,8 +69,12 @@ window.addEventListener('popstate', () => {
   else if (!steps) return history.back(); // nothing open (a step left from before a reload): Back leaves
   else {
     steps--;
-    const top = backStack.pop();
-    if (top) top.close();
+    let top = null;
+    for (const entry of backStack) if (!top || layer(entry) >= layer(top)) top = entry;
+    if (top) {
+      backStack.splice(backStack.indexOf(top), 1);
+      top.close();
+    }
   }
   syncSteps();
 });

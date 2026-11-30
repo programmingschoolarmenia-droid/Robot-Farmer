@@ -1037,7 +1037,11 @@ export class GameScreen {
   afterIntro() {
     this.introPending = false;
     setTimeout(() => this.greetCalendar(), 1500);
-    if (this.app.account.isGuest) this.remindGuest();
+    if (!this.app.account.isGuest) return;
+    // A guest farm with no wheat yet (a new one after «Բաց թողնել», say) has nothing to save: the reminder waits
+    // like the news, so the start stays calm.
+    if (this.game.stats.total('Hay') > 0) this.remindGuest();
+    else this.news(() => this.remindGuest());
   }
 
   // The tutorial (or the tree's 2 steps) closed. first: the student's own tutorial ended or was skipped (not a
@@ -1154,12 +1158,14 @@ export class GameScreen {
 
   // Each time a guest comes in, Bridgy says once that the farm lives only in this browser.
   remindGuest() {
+    if (!this.app.account.isGuest) return false; // (kept under a name while the reminder waited)
     const t = this.app.i18n.t;
     const keep = () => {
       this.bridgy.end();
       openKeepFarm(this.app, (name, password) => this.keepFarm(name, password));
     };
     this.bridgy.say([{ emotion: 'thinking', text: t('ui.guestRemind'), buttons: [{ label: t('ui.guestKeep'), class: 'btn-gold', onClick: keep }] }], { key: 'guest' });
+    return true;
   }
 
   // The player deletes their account. An online save still on its way finishes first, and none goes

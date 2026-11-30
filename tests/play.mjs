@@ -55,6 +55,13 @@ const BUBBLE = `(() => {
     if (!on(n) || n.bottom > card.bottom + 1 || n.top < card.top - 1) out.push('its «Next» button is hidden');
   }
   if (!t.hole.classList.contains('none') && !on(t.hole.getBoundingClientRect(), 10)) out.push('the lit thing is off screen');
+  // a typing step before the keyboard opens: the line being written and the phone's keys stay in sight
+  if (t.beatNow.avoid && t.beatNow.kind === 'do' && !document.documentElement.classList.contains('keyboard')) {
+    const hit = (r) => r && r.width && card.left < r.right && r.left < card.right && card.top < r.bottom && r.top < card.bottom;
+    const keys = document.querySelector('.screen-game .phone-keys');
+    if (hit(t.lineRect())) out.push('the bubble covers the line being written');
+    if (keys && hit(keys.getBoundingClientRect())) out.push("the bubble covers the phone's keys");
+  }
   return out;
 })()`;
 const STEPS = ['about', 'farm', 'task', 'code', 'flip', 'run', 'harvest', 'storage', 'research', 'help', 'end'];
@@ -152,7 +159,38 @@ async function play(lang, width, height) {
     if (!after.finished || after.errors) problems.push(`the program did not finish cleanly; console: ${after.log}`);
     if (await evaluate(`document.documentElement.scrollWidth > innerWidth`)) problems.push('the page scrolls sideways');
 
+    // Bridgy's book, opened on its last tab: every tab's word stays inside its tab (a narrow phone's row scrolls
+    // instead) and the open tab is in sight.
+    await evaluate(`bridgysFarm.screen.bridgy.openBook('notes')`);
+    await sleep(400);
+    for (const p of await evaluate(`(() => {
+      const row = document.querySelector('.book-modal .login-tabs');
+      const R = row.getBoundingClientRect();
+      const out = [];
+      for (const b of row.querySelectorAll('.login-tab')) {
+        const r = b.getBoundingClientRect();
+        const cs = getComputedStyle(b);
+        const range = document.createRange();
+        range.selectNodeContents(b);
+        const t = range.getBoundingClientRect();
+        if (t.left < r.left + parseFloat(cs.borderLeftWidth) - 0.5 || t.right > r.right - parseFloat(cs.borderRightWidth) + 0.5) out.push('book tab cut: «' + b.innerText.trim() + '»');
+        if (b.classList.contains('active') && (r.left < R.left - 1 || r.right > R.right + 1)) out.push('the open book tab is out of sight');
+      }
+      document.querySelector('.book-modal .modal-head .btn').click();
+      return out;
+    })()`)) problems.push(p);
+
     if (phone) {
+      // Back closes what is on top: Bridgy's dialog before the research tree opened under it, then the tree.
+      await evaluate(`(() => { const s = bridgysFarm.screen; s.tutorial.s.tree = 'done'; s.bridgy.say([{ text: '…' }], { key: 'playtest' }); s.openResearch(); })()`);
+      await sleep(400);
+      await evaluate('history.back()');
+      await sleep(500);
+      const back = await evaluate(`({ dialog: !document.querySelector('.bridgy-dialog').hidden, tree: bridgysFarm.screen.research.isOpen })`);
+      if (back.dialog || !back.tree) problems.push(`Back with Bridgy's dialog over the research tree: ${JSON.stringify(back)} (the dialog should close first)`);
+      await evaluate('history.back()');
+      await sleep(500);
+      if (await evaluate('bridgysFarm.screen.research.isOpen')) problems.push('a second Back did not close the research tree');
       // Code tab: the symbol keys scroll to the last one; the console's button opens it, and its clear button shows.
       await evaluate(`bridgysFarm.screen.setTab('code')`);
       await sleep(400);

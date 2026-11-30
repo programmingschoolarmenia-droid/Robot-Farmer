@@ -80,14 +80,19 @@ export class Tutorial {
   ask() {
     const t = this.cfg.ask;
     let on = true;
+    // The window slides in where «Խաղալ որպես հյուր» / «Գրանցվել» was: the second tap of a double tap must not
+    // turn the switch off, so taps count only once it stands (its drop takes 0.45 s from the first frame).
+    let ready = Infinity;
+    requestAnimationFrame(() => (ready = performance.now() + 450));
+    const tap = (fn) => () => performance.now() >= ready && fn();
     const say = h('p', { class: 'tut-say' }, t.on);
     const check = h(
       'button',
-      { class: 'tut-check', role: 'switch', 'aria-checked': 'true', onclick: () => flip() },
+      { class: 'tut-check', role: 'switch', 'aria-checked': 'true', onclick: tap(() => flip()) },
       h('span', { class: 'tut-switch' }),
       h('span', {}, h('span', { class: 'label' }, t.switch), h('span', { class: 'time' }, `⏱ ${t.time}`)),
     );
-    const go = h('button', { class: 'btn btn-run tut-go', onclick: () => answer(on) }, t.start);
+    const go = h('button', { class: 'btn btn-run tut-go', onclick: tap(() => answer(on)) }, t.start);
     const bridgy = h('img', { class: 'tut-ask-bridgy', src: this.app.config.bridgy.portraits?.happy || 'assets/bridgy/bridgy.png', alt: '' });
     // Bridgy answers the switch: he jumps and says something else, and the button says where it goes.
     const flip = () => {
@@ -108,10 +113,7 @@ export class Tutorial {
       e.stopPropagation();
       answer(false);
     };
-    let unback = onBack(() => {
-      unback = null;
-      answer(false);
-    });
+    let unback = null;
     const answer = (yes) => {
       if (!this.askEl) return;
       this.askEl.remove();
@@ -126,6 +128,10 @@ export class Tutorial {
     };
     this.askEl = h('div', { class: 'tut-ask-back' }, h('div', { class: 'tut-ask', role: 'dialog', 'aria-modal': 'true' }, bridgy, say, h('h2', {}, t.title), check, go));
     document.body.append(this.askEl);
+    unback = onBack(() => {
+      unback = null;
+      answer(false);
+    }, this.askEl);
     document.addEventListener('keydown', onKey, true);
     if (matchMedia('(pointer: fine)').matches) go.focus();
   }
@@ -244,7 +250,7 @@ export class Tutorial {
         this.back();
         this.backHook();
       } else this.skip();
-    });
+    }, this.root);
   }
 
   key(e) {
@@ -303,7 +309,8 @@ export class Tutorial {
       this.s.step = null;
     }
     this.screen.tutorialClosed(!replay);
-    if (!replay) this.screen.bridgy.toast(this.cfg.skipped, 9000); // (the «Բրիջի, օգնի՛ր» it names glows)
+    // (the «Բրիջի, օգնի՛ր» it names glows; {tab}: the book's tab as it reads here, its short word on phones)
+    if (!replay) this.screen.bridgy.toast(this.text(this.cfg.skipped, { tab: this.app.i18n.t(phone() ? 'ui.short.helpTutorial' : 'ui.helpTutorial') }), 9000);
   }
 
   finish() {
@@ -359,7 +366,8 @@ export class Tutorial {
   }
 
   // { kind: 'look' | 'do', hole() → element(s) lit, aim() → what the arrow points at, avoid() → rects the bubble
-  //   keeps clear of, text, extra() + extraKey, tip, next (label), compact }
+  //   keeps clear of, text, extra() + extraKey, tip, next (label), compact, fit (compact when the whole bubble has
+  //   no place beside what is aimed at) }
   beat(id) {
     const sc = this.screen;
     const st = this.cfg.steps;
@@ -418,6 +426,7 @@ export class Tutorial {
       text: cheer + text,
       tip: this.tip,
       compact: keyboard && !review,
+      fit: !review, // (a short phone before the keyboard opens)
       ...extra,
     };
   }
@@ -695,10 +704,18 @@ export class Tutorial {
     const r = box && { left: box.left - pad, top: box.top - pad, right: box.right + pad, bottom: box.bottom + pad };
     const aimed = b.aim ? b.aim() : null;
     const A = aimed ? (aimed.nodeType ? shown(aimed) : aimed) : box;
-    const bw = this.bubble.offsetWidth;
-    const bh = this.bubble.offsetHeight;
     const avoid = (b.avoid ? b.avoid() : []).concat(A && A !== box ? [A] : []);
-    const spot = A ? this.spot(A, bw, bh, W, H, avoid, box) : { x: (W - bw) / 2, y: Math.max(40, (H - bh) / 2 - 10), side: null };
+    const where = () => {
+      const bw = this.bubble.offsetWidth;
+      const bh = this.bubble.offsetHeight;
+      return A ? this.spot(A, bw, bh, W, H, avoid, box) : { x: (W - bw) / 2, y: Math.max(40, (H - bh) / 2 - 10), side: null };
+    };
+    let spot = where();
+    // A short phone has no room beside the line for the whole bubble: the small one, as when the keyboard is open.
+    if (b.fit && !spot.side && !this.bubble.classList.contains('compact')) {
+      this.bubble.classList.add('compact');
+      spot = where();
+    }
     const key = JSON.stringify([r && [r.left, r.top, r.right, r.bottom].map(Math.round), A && [A.left, A.top, A.right, A.bottom].map(Math.round), Math.round(spot.x), Math.round(spot.y), spot.side, W, full, b.kind]);
     if (key === this.placed) return;
     this.placed = key;
@@ -723,18 +740,24 @@ export class Tutorial {
     this.bubble.style.top = `${spot.y}px`;
     this.arrow.hidden = !spot.side;
     if (spot.side) {
-      const cx = Math.max(4, Math.min(W - 52, (A.left + A.right) / 2 - 24));
-      const cy = Math.max(4, Math.min(H - 52, (A.top + A.bottom) / 2 - 24));
-      const at = { below: [cx, A.bottom + 4], above: [cx, A.top - 52], right: [A.right + 4, cy], left: [A.left - 52, cy] }[spot.side];
+      const at = this.arrowRect(A, spot.side, W, H);
       this.arrow.className = `pixel tut-arrow ${{ below: 'up', above: '', right: 'left', left: 'right' }[spot.side]}`;
-      this.arrow.style.left = `${at[0]}px`;
-      this.arrow.style.top = `${at[1]}px`;
+      this.arrow.style.left = `${at.left}px`;
+      this.arrow.style.top = `${at.top}px`;
     }
   }
 
+  // The arrow (48 px) on one side of A, pointing at it.
+  arrowRect(A, side, W, H) {
+    const cx = Math.max(4, Math.min(W - 52, (A.left + A.right) / 2 - 24));
+    const cy = Math.max(4, Math.min(H - 52, (A.top + A.bottom) / 2 - 24));
+    const [left, top] = { below: [cx, A.bottom + 4], above: [cx, A.top - 52], right: [A.right + 4, cy], left: [A.left - 52, cy] }[side];
+    return { left, top, right: left + 48, bottom: top + 48 };
+  }
+
   // Where the bubble goes: beside what the arrow points at (A), on screen, clear of `avoid`; the side with
-  // room first (under things at the top, over things at the bottom). Without such a place: the largest free
-  // band of the screen, with no arrow.
+  // room first (under things at the top, over things at the bottom). Else the nearest free place, with the
+  // arrow on a side the bubble leaves free. Without any: the largest free band of the screen, with no arrow.
   spot(A, bw, bh, W, H, avoid, box) {
     const head = this.bubble.classList.contains('compact') ? 6 : H < 520 ? 26 : 40; // Bridgy's head over the bubble
     const sides = (A.top + A.bottom) / 2 < H / 2 ? ['below', 'above', 'right', 'left'] : ['above', 'below', 'right', 'left'];
@@ -757,17 +780,27 @@ export class Tutorial {
       if (box && box !== A && box.width * box.height < (W * H) / 4 && overlap(rect, box)) continue;
       return { x, y, side };
     }
-    // anywhere on screen clear of them (beside a short line of code, say), the nearest to what is aimed at
-    let near = null;
-    for (const x of [8, (W - bw) / 2, W - 8 - bw]) {
-      for (let y = head; y + bh <= H - 8; y += 12) {
-        const rect = { left: x, top: y - head, right: x + bw, bottom: y + bh };
-        if (avoid.some((a) => overlap(rect, a)) || overlap(rect, A) || (box && box.width * box.height < (W * H) / 4 && overlap(rect, box))) continue;
-        const d = Math.hypot(x + bw / 2 - cx, y + bh / 2 - cy);
-        if (!near || d < near.d) near = { x, y, d, side: null };
+    // anywhere on screen clear of them (beside a short line of code, say), the nearest to what is aimed at, and
+    // clear of the arrow (a short phone: the small bubble under the line, the arrow over it)
+    const nearest = (arrow) => {
+      let near = null;
+      for (const x of [8, (W - bw) / 2, W - 8 - bw]) {
+        for (let y = head; y + bh <= H - 8; y += 12) {
+          const rect = { left: x, top: y - head, right: x + bw, bottom: y + bh };
+          if (avoid.some((a) => overlap(rect, a)) || overlap(rect, A) || (arrow && overlap(rect, arrow)) || (box && box.width * box.height < (W * H) / 4 && overlap(rect, box))) continue;
+          const d = Math.hypot(x + bw / 2 - cx, y + bh / 2 - cy);
+          if (!near || d < near.d) near = { x, y, d };
+        }
       }
+      return near;
+    };
+    const holds = (a) => a.left <= A.left && a.top <= A.top && a.right >= A.right && a.bottom >= A.bottom; // (the keys, for a key it points at)
+    for (const side of [...sides, null]) {
+      const arrow = side && this.arrowRect(A, side, W, H);
+      if (arrow && (arrow.left < 0 || arrow.top < 0 || arrow.right > W || arrow.bottom > H || avoid.some((a) => !holds(a) && overlap(arrow, a)))) continue;
+      const near = nearest(arrow);
+      if (near) return { x: near.x, y: near.y, side };
     }
-    if (near) return near;
     // the largest free band between the things to keep clear (and the screen's edges)
     const cuts = [0, H, ...avoid.flatMap((a) => [a.top, a.bottom])].filter((v) => v >= 0 && v <= H).sort((a, b) => a - b);
     let best = { top: 0, size: -1 };

@@ -24,6 +24,7 @@ export function openBook({ app, game, tab = 'commands', onTutorial = null }) {
   const nothing = h('div', { class: 'board-note', hidden: true }, t('ui.bookNothing'));
   const show = (id) => {
     for (const b of tabButtons) b.classList.toggle('active', b.dataset.tab === id);
+    tabButtons.find((b) => b.dataset.tab === id).scrollIntoView({ block: 'nearest', inline: 'nearest' }); // (a phone's row may scroll)
     search.hidden = id === 'tutorial';
     if (id === 'tutorial') {
       const tut = app.config.bridgy.tutorial;

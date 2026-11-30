@@ -397,20 +397,33 @@
     grid-template-rows: auto auto minmax(0, 1fr);
     min-height: 0;
   }
+  /* five tabs in one row: the picture above a short word (ui.short), each tab as wide as its word and the room
+     left shared out; when even that doesn't fit (a large font on a narrow phone) the row scrolls like the
+     symbol keys. Its line is a shadow inside it, so the open tab still stands on it while the row scrolls. */
   .book-modal .login-tabs {
     margin-bottom: 0;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 0;
+    box-shadow: inset 0 -3px 0 var(--navy);
   }
-  /* four tabs in one row: the picture above a small word */
   .book-modal .login-tab {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    padding: 6px 2px;
-    font-size: 0.75rem;
+    margin-bottom: 0;
+    padding: 6px 0;
+    font-size: 0.7rem;
     line-height: 1.15;
+  }
+  .book-modal .text-long {
+    display: none;
+  }
+  .book-modal .text-short {
+    display: inline;
   }
   .book-list {
     grid-template-columns: minmax(0, 1fr);
@@ -654,14 +667,6 @@
   }
   .login-main .login-tab {
     font-size: 0.78rem;
-  }
-  .book-modal .login-tabs {
-    gap: 0;
-  }
-  .book-modal .login-tab {
-    flex: 1 1 auto; /* a longer name gets a wider tab */
-    padding: 6px 0;
-    font-size: 0.7rem;
   }
   .market-tabs .login-tab,
   .loom-tabs .login-tab {

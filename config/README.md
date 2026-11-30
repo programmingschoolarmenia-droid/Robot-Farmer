@@ -232,8 +232,9 @@ A `label` with code (`tnkel()`, `while`…) should use the Armenian command name
     student who is stuck, and the «Ինչպես խաղալ» tab of his book.
 
   In texts, `{flip}` and `{harvest}` become the command names (salto, havaqel), `{name}` the command being
-  written, `{bad}` an unknown name, `{cost}` a price. **Never write the whole harvest line** (`havaqel();`):
-  the student writes it.
+  written, `{bad}` an unknown name, `{cost}` a price, `{tab}` (in `skipped`) the book's tutorial tab as it reads
+  there («Ուսուցում» on phones, «Ինչպես խաղալ» on computers). **Never write the whole harvest line**
+  (`havaqel();`): the student writes it.
 * A page of Bridgy's (lessons, stories): `{ "emotion": "happy", "text": "…", "code": "…" }`.
   `emotion` is `happy`, `thinking`, `worried` or `celebrating`. `code` shows a code box —
   a small **example, never the answer to a quest** (students must write their code themselves).

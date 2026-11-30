@@ -62,7 +62,7 @@ export class VillageView {
     document.addEventListener('keydown', this.keyHandler);
     const open = this.village.buildings.find((b) => this.village.state(b.id) === 'open');
     this.select(this.village.requestsOpen ? 'board' : open ? open.id : this.village.buildings[0].id);
-    this.unback = onBack(() => this.close()); // the phone's Back key closes it
+    this.unback = onBack(() => this.close(), this.el); // the phone's Back key closes it
   }
 
   close() {
