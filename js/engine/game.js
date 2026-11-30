@@ -59,7 +59,7 @@ export class Game {
     this.mainDrone.y = Math.min(this.mainDrone.y, this.world.height - 1);
     this.api = new GameApi(this);
     this.runner = new Runner(this);
-    const starter = (config.bridgy && config.bridgy.starterCode) || 'harvest();\n';
+    const starter = (config.bridgy && config.bridgy.starterCode) ?? ''; // a new farm's code window (empty: the tutorial asks for the first line)
     this.scripts = Array.isArray(save.scripts) && save.scripts.length ? save.scripts.map((s) => ({ ...s })) : [{ name: 'main', code: starter }];
     this.activeScript = this.scripts.some((s) => s.name === save.activeScript) ? save.activeScript : this.scripts[0].name;
     this.speed = (this.settings.game && this.settings.game.defaultSpeed) || 1;

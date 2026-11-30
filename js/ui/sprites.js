@@ -1367,6 +1367,7 @@ function icons(book) {
   put('bug', bug());
   put('eye', eye());
   put('undo', undoArrow());
+  put('pointer', pointerArrow());
   put('cart', cart());
   put('board', clipboard());
   put('soon', cone());
@@ -1664,6 +1665,32 @@ function undoArrow() {
     '...XXXXXXXXXX.',
     '...XXXXXXXXX..',
   ], { X: PAL.blue });
+  p.outline(PAL.navy);
+  return p;
+}
+
+// The tutorial's arrow: a chunky gold arrow pointing down (CSS turns it to the other sides).
+function pointerArrow() {
+  const p = new Pixels();
+  p.art(1, 2, [
+    '....XXXXXX....',
+    '....XXXXXX....',
+    '....XXXXXX....',
+    '....XXXXXX....',
+    'XXXXXXXXXXXXXX',
+    '.XXXXXXXXXXXX.',
+    '..XXXXXXXXXX..',
+    '...XXXXXXXX...',
+    '....XXXXXX....',
+    '.....XXXX.....',
+    '......XX......',
+  ], { X: PAL.yellow });
+  for (let y = 0; y < 16; y++) {
+    const xs = [...Array(16).keys()].filter((x) => p.get(x, y));
+    if (!xs.length) continue;
+    p.set(xs[0], y, PAL.brightYellow); // light from the left, shade on the right
+    if (xs.length > 1) p.set(xs[xs.length - 1], y, PAL.amber);
+  }
   p.outline(PAL.navy);
   return p;
 }

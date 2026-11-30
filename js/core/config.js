@@ -63,6 +63,18 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 // A picture's name from the sprite book (tools/sprites.html shows them all): «flame», not an emoji.
 const isIcon = (v) => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9]*$/.test(v);
 const ICON_HINT = 'Պետք է լինի նկարի անուն (տես tools/sprites.html), օրինակ՝ "flame"';
+// bridgy.json → tutorial: the texts the first-time tutorial needs.
+const TUTORIAL_TEXTS = [
+  'ask.title', 'ask.on', 'ask.off', 'ask.switch', 'ask.time', 'ask.start', 'ask.farm', 'skip', 'back',
+  'steps.about.text', 'steps.about.later', 'steps.farm.text', 'steps.task.phone', 'steps.task.computer',
+  'steps.code.phone', 'steps.code.computer', 'steps.flip.text', 'steps.run.text',
+  'steps.harvest.cheer', 'steps.harvest.tab', 'steps.harvest.text',
+  'steps.storage.tab', 'steps.storage.phone', 'steps.storage.computer', 'steps.research.text', 'steps.help.text',
+  'steps.end.text', 'steps.end.replay', 'steps.end.button',
+  'tips.word', 'tips.semi', 'tips.parens', 'tips.case', 'tips.latin', 'tips.latinPhone', 'tips.shift', 'tips.other',
+  'tips.look', 'tips.unknown', 'tips.syntax', 'tips.noHarvest',
+  'tree.card', 'tree.buy', 'tree.cost', 'skipped', 'offer', 'offerYes', 'offerNo', 'book', 'bookButton',
+];
 
 export function validateConfig(config) {
   const errors = [];
@@ -393,7 +405,20 @@ export function validateConfig(config) {
         checkPages(B, `lessons.${id}`, pages);
       }
   }
-  if (!Array.isArray(bridgy.intro)) err(B, 'intro', 'Պետք է լինի էջերի ցուցակ');
+  if (typeof bridgy.starterCode !== 'string') err(B, 'starterCode', 'Պետք է լինի տեքստ (դատարկ էլ կարող է լինել՝ "")');
+  // The first-time tutorial (js/ui/tutorial.js reads every one of these texts).
+  const tut = bridgy.tutorial;
+  if (!isObj(tut)) err(B, 'tutorial', 'Պարտադիր բաժին է');
+  else {
+    const at = (path) => path.split('.').reduce((v, k) => (isObj(v) ? v[k] : undefined), tut);
+    for (const path of TUTORIAL_TEXTS) if (typeof at(path) !== 'string' || !at(path).trim()) err(B, `tutorial.${path}`, 'Պետք է լինի տեքստ');
+    const list = (path, n) => {
+      const v = at(path);
+      if (!Array.isArray(v) || v.length !== n || !v.every((x) => typeof x === 'string')) err(B, `tutorial.${path}`, `Պետք է լինի ${n} տեքստի ցուցակ`);
+    };
+    list('loop', 4);
+    list('steps.flip.parts', 3);
+  }
   // Bridgy's pages ({ text, code?, quiz? }) in lessons and in the village stories.
   function checkPages(file, path, pages) {
     if (!Array.isArray(pages) || !pages.every((pg) => isObj(pg) && typeof pg.text === 'string')) return err(file, path, 'Պետք է լինի էջերի ցուցակ՝ [{ "text": "…" }]');

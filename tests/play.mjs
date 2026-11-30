@@ -1,5 +1,6 @@
 // Browser play-through: opens the game in headless Chrome in every language at a desktop, a phone, a small
-// phone and a landscape phone size, registers a local account, runs a tiny program and checks that nothing broke.
+// phone and a landscape phone size, registers a local account, plays the first-time tutorial like a student
+// (real taps on what is lit, real typing), runs a tiny program and checks that nothing broke.
 // Run: npm run play   (CHROME=/path/to/chrome to choose the browser, SHOTS=<folder> to save screenshots,
 //                      LANGS=ru to test one language)
 // Safe with the live keys: settings.json is served with empty Firebase keys (local accounts only),
@@ -40,8 +41,91 @@ const LOOK = (lang) => `(() => {
   return [...new Set(out)].slice(0, 6);
 })()`;
 
+// The tutorial's bubble, its «Next» and the lit thing must be on screen (not under a phone's edge or keyboard).
+const BUBBLE = `(() => {
+  const t = bridgysFarm.screen.tutorial;
+  if (!t.root || t.root.classList.contains('watching')) return [];
+  const H = window.visualViewport ? visualViewport.height : innerHeight;
+  const on = (r, pad = 1) => r.left >= -pad && r.top >= -pad && r.right <= innerWidth + pad && r.bottom <= H + pad;
+  const out = [];
+  const card = t.card.getBoundingClientRect();
+  if (!on(card)) out.push('the bubble is off screen');
+  if (!t.nextBtn.hidden) {
+    const n = t.nextBtn.getBoundingClientRect();
+    if (!on(n) || n.bottom > card.bottom + 1 || n.top < card.top - 1) out.push('its «Next» button is hidden');
+  }
+  if (!t.hole.classList.contains('none') && !on(t.hole.getBoundingClientRect(), 10)) out.push('the lit thing is off screen');
+  return out;
+})()`;
+const STEPS = ['about', 'farm', 'task', 'code', 'flip', 'run', 'harvest', 'storage', 'research', 'help', 'end'];
+
+// The first-time tutorial, played the way a student does: real taps (touch on phones) on what is lit, real typing.
+async function playTutorial({ evaluate, waitFor, cmd, phone }, problems, lang) {
+  const tapAt = async ({ x, y }) => {
+    if (phone) {
+      await cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else {
+      await cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+      await cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    }
+    await sleep(300);
+  };
+  const tap = async (expr) => {
+    const at = await evaluate(`(() => { const el = ${expr}; if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    if (!at) throw new Error(`tutorial: nothing to tap (${expr})`);
+    await tapAt(at);
+  };
+  // the line being written, where the arrow points (the bubble may cover the rest of the code)
+  const tapLine = async () => tapAt(await evaluate(`(() => { const r = bridgysFarm.screen.tutorial.lineRect(); return { x: r.left + 60, y: (r.top + r.bottom) / 2 }; })()`));
+  const type = async (text) => {
+    for (const ch of text) await cmd('Input.insertText', { text: ch });
+    await sleep(300);
+  };
+  await waitFor(`!!document.querySelector('.tut-ask')`, 'the first-time window');
+  await sleep(700); // (it slides in)
+  for (const p of await evaluate(LOOK(lang))) problems.push(`first-time window: ${p}`);
+  await tap(`document.querySelector('.tut-go')`);
+  await waitFor(`!!bridgysFarm.screen.tutorial.root`, 'the tutorial');
+  const [flip, harvest] = await evaluate(`['doAFlip', 'harvest'].map((n) => bridgysFarm.screen.game.api.displayName(n))`);
+  let last = '';
+  let same = 0;
+  for (;;) {
+    await sleep(350); // (the bubble glides into place)
+    const s = await evaluate(`(() => { const t = bridgysFarm.screen.tutorial; return t.root && { i: t.i, kind: t.beatNow.kind, tab: bridgysFarm.screen.tab, text: t.beatNow.text }; })()`);
+    if (!s) break;
+    const key = JSON.stringify(s);
+    if (key === last && ++same > 4) throw new Error(`tutorial: stuck at step ${s.i + 1} (${STEPS[s.i]})`);
+    if (key !== last) {
+      same = 0;
+      for (const p of await evaluate(BUBBLE)) problems.push(`tutorial step ${s.i + 1} (${STEPS[s.i]}): ${p}`);
+      for (const p of await evaluate(LOOK(lang))) problems.push(`tutorial step ${s.i + 1} (${STEPS[s.i]}): ${p}`);
+    }
+    last = key;
+    await evaluate(`bridgysFarm.screen.tutorial.finishTyping()`);
+    const id = STEPS[s.i];
+    if (s.kind === 'look') await tap(`bridgysFarm.screen.tutorial.nextBtn`);
+    else if (id === 'code') await (phone ? tap(`bridgysFarm.screen.tabButtons[1]`) : tapLine());
+    else if (phone && s.tab !== 'code' && (id === 'flip' || id === 'harvest')) await tap(`bridgysFarm.screen.tabButtons[1]`);
+    else if (id === 'flip') {
+      await tapLine();
+      await type(`${flip}();`);
+    } else if (id === 'harvest' && !(await evaluate(`bridgysFarm.screen.tutorial.typed('harvest').ok`))) {
+      await tapLine();
+      await evaluate(`(() => { const cm = bridgysFarm.screen.editor.cm; cm.setCursor(cm.lineCount(), 0); })()`);
+      await type(`\n${harvest}();`);
+    } else if (id === 'run' || id === 'harvest') {
+      await tap(`bridgysFarm.screen.tutorial.runButton()`);
+      await sleep(1500); // the drone flips / harvests
+    } else if (id === 'storage') await tap(`bridgysFarm.screen.tabButtons[2]`);
+  }
+  const end = await evaluate(`({ ...bridgysFarm.screen.tutorial.s, wheat: bridgysFarm.screen.game.stats.total('Hay') })`);
+  if (end.state !== 'done' || !end.wheat) problems.push(`the tutorial did not end with the first wheat: ${JSON.stringify(end)}`);
+}
+
 async function play(lang, width, height) {
-  const { evaluate, waitFor, screenshot, problems, phone, close } = await openPage(chrome, { url: `${server.url}?lang=${lang}`, width, height });
+  const page = await openPage(chrome, { url: `${server.url}?lang=${lang}`, width, height });
+  const { evaluate, waitFor, screenshot, problems, phone, close } = page;
 
   try {
     await waitFor(`!!document.querySelector('.login-tab')`, 'the login screen');
@@ -55,6 +139,7 @@ async function play(lang, width, height) {
       document.querySelector('.login-submit').click();
     })()`);
     await waitFor(`!!(window.bridgysFarm.screen && window.bridgysFarm.screen.game)`, 'the farm');
+    await playTutorial(page, problems, lang);
     await sleep(500);
     for (const p of await evaluate(LOOK(lang))) problems.push(`farm: ${p}`);
 

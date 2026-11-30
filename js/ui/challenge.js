@@ -276,6 +276,7 @@ export class ChallengeScreen {
     }
     const tenths = Math.max(1, Math.round(done * 10));
     const { better, first } = recordResult(this.main, tenths, this.game.scripts[0].code);
+    app.haptics.play(better ? 'celebrate' : 'success');
     this.updateBest();
     app.audio.play('quest');
     if (app.prefs.animations !== false && !app.prefs.lowGraphics) app.confetti.burst(window.innerWidth / 2, window.innerHeight / 3, better ? 90 : 40);

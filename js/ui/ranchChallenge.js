@@ -117,6 +117,7 @@ export class RanchChallengeScreen {
     const tenths = Math.max(1, Math.round(done * 10));
     const code = this.game.ranch.scripts.map((s) => `// ${s.name}\n${s.code}`).join('\n');
     const { better, first } = recordRanchResult(this.main, tenths, code);
+    app.haptics.play(better ? 'celebrate' : 'success');
     this.updateBest();
     app.audio.play('quest');
     if (app.prefs.animations !== false && !app.prefs.lowGraphics) app.confetti.burst(window.innerWidth / 2, window.innerHeight / 3, better ? 90 : 40);

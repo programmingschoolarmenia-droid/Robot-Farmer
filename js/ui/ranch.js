@@ -310,6 +310,7 @@ export class RanchScreen {
 
   // A shop item was bought: its area gets a code tab; its story or lesson waits for the shop to close.
   onBought({ id, item }) {
+    if (item.kind === 'area') this.app.haptics.play();
     const cfg = this.ranch.cfg;
     const stories = (cfg.story || {}).areas || {};
     this.editor.addDocs();
@@ -323,6 +324,7 @@ export class RanchScreen {
 
   // A carpet is finished: its result, and Bridgy after the very first one.
   onCarpet(e) {
+    this.app.haptics.play('celebrate');
     const t = this.app.i18n.t;
     this.app.audio.play('quest');
     this.app.toast(e.alike === null ? t('ui.ranchCarpetFree', { pay: e.price }) : t('ui.ranchCarpetDone', { n: Math.round(e.alike * 100), pay: e.price }));
@@ -332,6 +334,7 @@ export class RanchScreen {
 
   // The ranch won its prize at the fair.
   onFair() {
+    this.app.haptics.play('celebrate');
     const app = this.app;
     if (app.prefs.animations !== false && !app.prefs.lowGraphics) app.confetti.burst(window.innerWidth / 2, window.innerHeight / 3, 140);
     app.audio.play('quest');

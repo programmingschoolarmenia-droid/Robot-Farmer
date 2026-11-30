@@ -47,7 +47,7 @@
     "guestLater": "Հետո",
     "cancel": "Չեղարկել",
     "ok": "Լավ",
-    "short": { "marketTitle": "Առևտուր", "marketTabAll": "Բոլորը", "marketTabMine": "Իմը", "marketTabNew": "Նոր", "loomTabGallery": "Իմը", "readOnlyWhileRunning": "Կոդը աշխատում է։ Փոխելու համար՝ ⏹", "helpCommands": "Հրամաններ" },
+    "short": { "marketTitle": "Առևտուր", "marketTabAll": "Բոլորը", "marketTabMine": "Իմը", "marketTabNew": "Նոր", "loomTabGallery": "Իմը", "readOnlyWhileRunning": "Կոդը աշխատում է։ Փոխելու համար՝ ⏹", "helpCommands": "Հրամաններ", "helpTutorial": "Ուսուցում" },
     "delete": "Ջնջել",
 
     "leadersTitle": "Լավագույն ֆերմերները",
@@ -226,6 +226,7 @@
 
     "settingsTitle": "Կարգավորումներ",
     "sfx": "Ձայներ",
+    "vibration": "Թրթռում",
     "music": "Երաժշտություն",
     "blips": "Բրիջիի խոսելու ձայնը",
     "fontSize": "Տառաչափ",
@@ -524,6 +525,7 @@
     "festivalMiss": "Այստեղ ոչինչ չկար, և մոտակա առարկան փախավ ուրիշ տեղ։ Փորելուց առաջ չափիր hototel()-ով։",
     "hatEarned": "Նոր գլխարկ՝ {hatName}։ Դրիր այն poxelGlxark({code})-ով։",
     "helpNotes": "Գրառումներ",
+    "helpTutorial": "Ինչպես խաղալ",
     "helpNote": "Գրառման հուշում",
     "noteTitle": "Գրառում {n}",
     "noteActiveTag": "Լուծիր հանելուկը և փորիր gtnel()-ով",

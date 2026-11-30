@@ -13,7 +13,7 @@ problem**; nothing breaks silently.
 | `settings.json` | Game rules and numbers: speed, farm sizes, plants, yields, costs, water, power… and the online accounts (`online`) |
 | `research.json` | The research tree: cards, prices per level, what each card unlocks |
 | `texts.json` | Every Armenian text of the interface and the error messages |
-| `bridgy.json` | Bridgy's words: intro, lessons (with quizzes), quests (with 3 hints each), reactions, credits |
+| `bridgy.json` | Bridgy's words: the first-time tutorial, lessons (with quizzes), quests (with 3 hints each), reactions, credits |
 | `aliases.json` | The Armenian names of the game commands students write (`havaqel()`, `tnkel()`, `gnal(Aj)`…) |
 | `guide.json` | Bridgy's book («Բրիջի, օգնի՛ր»): every game command, the JavaScript topics and the plants |
 | `village.json` | The village across the river: buildings and what they cost and unlock, Bridgy's story, the villagers' daily requests, the kitchen machines and recipes, the dishes' boosts, the greenhouse glass |
@@ -215,9 +215,26 @@ A function that is not listed in any card is available from the start (e.g. `har
 A `label` with code (`tnkel()`, `while`…) should use the Armenian command names.
 
 ## bridgy.json
-* `starterCode` — what a new player's editor contains (only comments: students write the
-  first command themselves).
-* `intro` — pages shown to a new player. A page: `{ "emotion": "happy", "text": "…", "code": "…" }`.
+* `starterCode` — what a new farm's code window contains. Empty (`""`): the tutorial asks for the first line.
+  Never a command (students write the first command themselves).
+* `tutorial` — the first-time tutorial's texts (`js/ui/tutorial.js`). The order of its steps is in the code;
+  every text here can be edited, none removed (the validator names a missing one):
+  * `ask` — the window after sign-up: `title`, Bridgy's line with the switch on (`on`) and off (`off`), the
+    switch's label (`switch`), its time chip (`time`), the button with the switch on (`start`) and off (`farm`).
+  * `skip`, `back` — the small «Բաց թողնել» link and the ◀ button's tooltip.
+  * `loop` — the 4 labels of step 1's picture (code → drone → harvest → new commands); keep them short.
+  * `steps` — one text per step (`about` + `later`, `farm`, `task`, `code`, `flip` + its 3 `parts`, `run`,
+    `harvest`, `storage`, `research`, `help`, `end`). `phone` / `computer` are the same step on each.
+  * `tips` — the gold line while the student types (`semi`: no `;`, `parens`: no `()`, `shift`: 9/0 for ( ),
+    `case`, `latin`, `latinPhone`, `other`, `look`, `unknown`, `syntax`, `word`, `noHarvest`).
+  * `tree` — the 2 steps the first time the research tree opens after the tutorial (`card`, `buy`, `cost`).
+  * `skipped`, `offer` / `offerYes` / `offerNo`, `book` / `bookButton` — Bridgy after a skip, his one-time offer to a
+    student who is stuck, and the «Ինչպես խաղալ» tab of his book.
+
+  In texts, `{flip}` and `{harvest}` become the command names (salto, havaqel), `{name}` the command being
+  written, `{bad}` an unknown name, `{cost}` a price. **Never write the whole harvest line** (`havaqel();`):
+  the student writes it.
+* A page of Bridgy's (lessons, stories): `{ "emotion": "happy", "text": "…", "code": "…" }`.
   `emotion` is `happy`, `thinking`, `worried` or `celebrating`. `code` shows a code box —
   a small **example, never the answer to a quest** (students must write their code themselves).
 * `lessons` — pages shown when a research card is bought, keyed by card id. A page can end

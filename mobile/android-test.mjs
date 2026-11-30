@@ -1,5 +1,5 @@
 // Plays the app on a real Android (emulator) and checks it, like tests/play.mjs does in Chrome:
-// installs the APK, registers a local account, runs a program, checks the game loop, the Code tab,
+// installs the APK, registers a local account, answers the first-time window with the Back key, runs a program, checks the game loop, the Code tab,
 // that it stays portrait when the phone turns, the on-screen keyboard, the Back key and a start without internet. Screenshots and the log go to OUT.
 // The APK must be a test build (npm run web:test): no live Firebase keys inside.
 // Run (with adb and a started emulator): node android-test.mjs <app.apk> [OUT folder]
@@ -17,6 +17,7 @@ const problems = [];
 const notes = [];
 mkdirSync(OUT, { recursive: true });
 
+const appInFront = () => adb('shell', 'dumpsys', 'activity', 'activities').split('\n').some((l) => /ResumedActivity/.test(l) && l.includes(APP));
 const shot = (name) => writeFileSync(join(OUT, `${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }));
 
 // ---- the app's WebView over the DevTools protocol (debug builds, and the test build with webContentsDebuggingEnabled, allow it)
@@ -107,7 +108,17 @@ await step('farm', async () => {
     document.querySelector('.login-submit').click();
   })()`);
   await p.waitFor(`!!(window.bridgysFarm.screen && window.bridgysFarm.screen.game)`, 'the farm');
+  // A new farm asks «Առաջին անգա՞մ ես այստեղ» (js/ui/tutorial.js); the Back key answers "no" and the app stays open.
+  await p.waitFor(`!!document.querySelector('.tut-ask')`, 'the first-time window');
   await sleep(1500);
+  shot('2-first-time');
+  adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+  await sleep(1500);
+  if (!appInFront()) throw new Error('Back on the first-time window closed the app');
+  const answer = await p.evaluate(`({ open: !!document.querySelector('.tut-ask'), state: bridgysFarm.screen.tutorial.s.state })`);
+  notes.push(`Back on the first-time window: ${JSON.stringify(answer)}`);
+  if (answer.open || answer.state !== 'off') problems.push(`Back did not answer the first-time window: ${JSON.stringify(answer)}`);
+  await sleep(500);
   shot('2-farm');
   await p.evaluate(`(() => { const s = bridgysFarm.screen; s.editor.setCode(s.game.activeScript, ${JSON.stringify(PROGRAM)}); s.run(); })()`);
   // the emulator draws only 5–7 frames a second, so a fixed wait was sometimes too short: wait for the end line
@@ -118,6 +129,33 @@ await step('farm', async () => {
   notes.push(`frames per second on the farm (emulator, not a real phone's speed): ${frames / 2}`);
   if (frames < 10) problems.push(`game loop stopped (${frames} frames in 2 s)`);
   if (await p.evaluate(`document.documentElement.scrollWidth > innerWidth`)) problems.push('the page scrolls sideways');
+});
+
+await step('vibration', async () => {
+  const result = await p.evaluate(`(async () => {
+    const app = bridgysFarm, s = app.screen, h = app.haptics;
+    if (!h.available || typeof Capacitor.Plugins.GameHaptics.play !== 'function') throw new Error('the native vibration plugin is missing');
+    h.cancel();
+    await new Promise(r => setTimeout(r, 750));
+    await Capacitor.Plugins.GameHaptics.play({ type: 'success' });
+    const prefs = JSON.stringify(s.prefs), enabled = h.enabled;
+    s.bridgy.closeAll();
+    s.openSettings();
+    const button = [...document.querySelectorAll('[role="switch"]')].find(b => b.getAttribute('aria-label') === app.i18n.t('ui.vibration'));
+    if (!button) throw new Error('the vibration switch is missing');
+    if (h.enabled) button.click();
+    if (h.enabled || button.getAttribute('aria-checked') !== 'false') throw new Error('the switch did not turn feedback off');
+    const { GameHaptics } = await import('./js/haptics.js');
+    if (new GameHaptics().enabled) throw new Error('the phone did not remember the disabled setting');
+    button.click();
+    await new Promise(r => setTimeout(r, 150));
+    if (!h.enabled || button.getAttribute('aria-checked') !== 'true') throw new Error('the switch did not turn feedback on');
+    if (JSON.stringify(s.prefs) !== prefs) throw new Error('vibration changed account preferences');
+    h.setEnabled(enabled);
+    document.querySelector('.modal-head button').click();
+    return { native: true, switch: true, remembered: true, accountPreferencesUnchanged: true };
+  })()`);
+  notes.push(`vibration: ${JSON.stringify(result)}`);
 });
 
 await step('code tab', async () => {
@@ -169,7 +207,6 @@ await step('turned phone', async () => {
 
 // Android's Back key closes the window on top (MainActivity goes back in the game's history steps,
 // js/ui/dom.js onBack) and keeps the app open; with nothing open it leaves the app.
-const appInFront = () => adb('shell', 'dumpsys', 'activity', 'activities').split('\n').some((l) => /ResumedActivity/.test(l) && l.includes(APP));
 await step('back key', async () => {
   await p.evaluate(`bridgysFarm.screen.openSettings()`);
   await sleep(800);
@@ -180,7 +217,7 @@ await step('back key', async () => {
   if (!front) throw new Error('Back closed the app instead of the settings window');
   if (await p.evaluate(`!!document.querySelector('.modal-backdrop')`)) problems.push('Back did not close the settings window');
   shot('6-back');
-  // Bridgy's welcome dialog is still open under it (Back would close that next); with nothing open, Back leaves.
+  // (a Bridgy dialog that came meanwhile would be closed by the next Back); with nothing open, Back leaves.
   await p.evaluate(`bridgysFarm.screen.bridgy.closeAll()`);
   await sleep(1000);
   if (await p.evaluate(`!!document.querySelector('.modal-backdrop') || bridgysFarm.screen.bridgy.isOpen`)) throw new Error('something is still open');

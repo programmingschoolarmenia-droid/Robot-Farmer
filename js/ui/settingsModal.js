@@ -78,6 +78,20 @@ export function openSettings({ app, prefs, onChange, onLogout, onLang }) {
       ),
     );
   renderSeg();
+  const vibration = app.haptics.available
+    ? h('button', {
+        class: `toggle ${app.haptics.enabled ? 'on' : ''}`,
+        role: 'switch',
+        'aria-label': t('ui.vibration'),
+        'aria-checked': String(app.haptics.enabled),
+        onclick: (e) => {
+          app.haptics.setEnabled(!app.haptics.enabled);
+          e.currentTarget.classList.toggle('on', app.haptics.enabled);
+          e.currentTarget.setAttribute('aria-checked', String(app.haptics.enabled));
+          if (app.haptics.enabled) app.haptics.play('light');
+        },
+      })
+    : null;
   const row = (label, control) => h('div', { class: 'setting-row' }, h('span', {}, label), control);
   openModal({
     title: [icon(app.sprites, 'gear'), ` ${t('ui.settingsTitle')}`],
@@ -85,6 +99,7 @@ export function openSettings({ app, prefs, onChange, onLogout, onLang }) {
       row(t('ui.language'), langSwitch(app, onLang)),
       row(t('ui.sfx'), range('sfxVolume')),
       row(t('ui.music'), range('musicVolume')),
+      vibration ? row(t('ui.vibration'), vibration) : null,
       row(t('ui.blips'), toggle('blips')),
       row(t('ui.fontSize'), seg),
       row(t('ui.lowGraphics'), toggle('lowGraphics')),

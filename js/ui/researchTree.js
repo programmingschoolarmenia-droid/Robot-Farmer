@@ -10,12 +10,14 @@ const PAD = 30;
 const BIG_W = 190; // research.json → big: a card as large as the world it opens (css/tree.css)
 
 export class ResearchTree {
-  constructor({ app, game, quests = null, onBuy, onClose }) {
+  // onChange(): opened, a card chosen, closed (the tutorial's 2 steps in the tree follow it).
+  constructor({ app, game, quests = null, onBuy, onClose, onChange }) {
     this.app = app;
     this.game = game;
     this.quests = quests;
     this.onBuy = onBuy;
     this.onClose = onClose;
+    this.onChange = onChange || (() => {});
     this.el = null;
     this.selected = null;
     this.view = { x: 0, y: 0, s: 1 };
@@ -129,6 +131,7 @@ export class ResearchTree {
     this.refresh();
     if (selectId) this.select(selectId);
     this.unback = onBack(() => this.close()); // the phone's Back key closes it
+    this.onChange();
   }
 
   close() {
@@ -142,6 +145,7 @@ export class ResearchTree {
     window.removeEventListener('pointerup', this.onUp);
     window.removeEventListener('pointercancel', this.onUp);
     if (this.onClose) this.onClose();
+    this.onChange();
   }
 
   buildCards() {
@@ -229,6 +233,7 @@ export class ResearchTree {
     this.detailsKey = null;
     if (id) this.renderDetails();
     else this.details.hidden = true;
+    if (this.el) this.onChange();
   }
 
   effectText(n) {

@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     // Back leaves the app as usual. (Capacitor itself has no Back handler: Android would close the app.)
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(GameHapticsPlugin.class);
         super.onCreate(savedInstanceState);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

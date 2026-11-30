@@ -8,6 +8,7 @@ import { Controls, InventoryPanel, QuestBar } from './panels.js';
 import { ResearchTree } from './researchTree.js';
 import { DebugPanel } from './debugPanel.js';
 import { Bridgy } from './bridgy.js';
+import { Tutorial } from './tutorial.js';
 import { openSettings } from './settingsModal.js';
 import { describeError, describeWarning } from './errorText.js';
 import { openProfile, openKeepFarm, accountErrorText, tierOf } from './account.js';
@@ -31,8 +32,8 @@ import { weekTask, givePrize, giveContestPrize } from '../engine/challenge.js';
 const TEACH_WARNINGS = new Set(['plant_wrongGround', 'plant_cost', 'plant_entityLocked', 'hatLocked', 'indexOutOfRange', 'notEnoughItem', 'harvestUnripe', 'fnNoCall', 'fnAsCondition', 'assignInCondition', 'enumVsText', 'pondResting', 'mushroomSide', 'mushroomHid', 'harvest_green', 'harvest_odd', 'harvest_tired', 'swapSideways']);
 
 // Bridgy's news (today's luck, a festival, the season and the weather, a new rank, «you moved up») wait
-// for the first minutes of a visit (the start is for the student, and soon for a tutorial), then come
-// one at a time, a minute apart, all by minute 10. What the student causes (a harvest, a research)
+// while the tutorial is on and for the first minutes of a visit (after the first-time tutorial: of the farm),
+// then come one at a time, a minute apart, all by minute 10. What the student causes (a harvest, a research)
 // is still said right away.
 const NEWS_QUIET = 120000;
 const NEWS_GAP = 60000;
@@ -67,6 +68,7 @@ export class GameScreen {
     this.newsQueue = [];
     this.offs = [];
     this.build();
+    this.tutorial = new Tutorial(this);
     this.applyPrefs();
     this.wire();
     if (this.game.research.hasFunction('playNote')) app.audio.prepareNotes();
@@ -79,6 +81,7 @@ export class GameScreen {
     this.saveTimer = setInterval(() => {
       this.save();
       this.syncCloud();
+      this.tutorial.checkStuck();
     }, autosave);
     this.onVisibility = () => {
       if (document.hidden) this.leaveSave();
@@ -220,13 +223,14 @@ export class GameScreen {
         if (q) this.bridgy.say([{ emotion: 'happy', text: `${q.title}. ${q.text}` }], { key: 'menu', replaceSame: true, interrupt: true });
       },
     });
-    this.research = new ResearchTree({ app, game, quests: this.quests, onBuy: (id, card) => this.onResearchBought(id, card) });
+    this.research = new ResearchTree({ app, game, quests: this.quests, onBuy: (id, card) => this.onResearchBought(id, card), onChange: () => this.tutorial.treeChanged() });
     this.villageView = new VillageView({ app, game, onStory: (b) => this.bridgy.say(b.story, { key: `story:${b.id}`, interrupt: true }), extra: (b, state) => this.schoolPart(b, state) });
     // While the ranch is open, Bridgy helps with the ranch (its quests, commands and errors).
     this.glowing = [];
     this.bridgy = new Bridgy({
       app,
       onPoint: (text) => this.point(text),
+      held: () => this.tutorial.active, // (its bubbles wait under the tutorial's dark screen)
       codeKind: (w) => (this.ranchScreen ? game.ranch : game).api.codeKind(w),
       onShowLine: (err) => {
         const screen = this.ranchScreen || this;
@@ -250,7 +254,7 @@ export class GameScreen {
               research: game.research,
               lastError: this.lastError,
               explainLastError: () => this.explainError(this.lastError),
-              openBook: (tab) => openBook({ app, game, tab }),
+              openBook: (tab) => openBook({ app, game, tab, onTutorial: () => this.tutorial.start({ replay: true }) }),
               note: game.notes.note(game.notes.active),
               hasNotes: game.notes.got.length > 0,
             },
@@ -304,6 +308,7 @@ export class GameScreen {
     this.el.dataset.tab = tab;
     for (const b of this.tabButtons) b.classList.toggle('active', b.dataset.tab === tab);
     if (tab === 'code' && this.editor) setTimeout(() => this.editor.refresh(), 0);
+    if (this.tutorial) this.tutorial.update();
   }
 
   updateFarmLabel() {
@@ -383,7 +388,7 @@ export class GameScreen {
       const text = describeWarning(w, app.i18n, this.game);
       con.log(`${w.loc ? `${t('ui.warningLine', { line: w.loc.line })}: ` : '⚠ '}${text}`, 'warn', { loc: w.loc, module: w.module });
       app.audio.play('warn');
-      if (TEACH_WARNINGS.has(w.code) && !this.ui.taught.includes(w.code)) {
+      if (TEACH_WARNINGS.has(w.code) && !this.ui.taught.includes(w.code) && !this.tutorial.busy) {
         this.ui.taught.push(w.code);
         this.bridgy.say([{ emotion: 'thinking', text: `${this.bridgy.pick('warning')} ${text}`.trim() }], { key: 'warn' });
       }
@@ -394,6 +399,7 @@ export class GameScreen {
     on('sticker', (e) => {
       const list = this.game.stickers.list.filter((s) => e.ids.includes(s.id));
       app.audio.play('unlock');
+      app.haptics.play('celebrate');
       this.bridgy.toast(t('ui.stickerEarned', { list: list.map((s) => s.name).join(', ') }), 7000);
     });
     on('questComplete', (e) => this.onQuestComplete(e));
@@ -459,6 +465,7 @@ export class GameScreen {
     });
     on('hatEarned', (e) => {
       app.audio.play('quest');
+      app.haptics.play('celebrate');
       if (this.prefs.animations !== false && !this.prefs.lowGraphics) app.confetti.burst(window.innerWidth / 2, window.innerHeight / 3, 80);
       this.bridgy.toast(t('ui.hatEarned', { hatName: app.i18n.hat(e.hat), code: String(this.game.api.enums.Hats.get(e.hat)) }), 9000);
     });
@@ -506,7 +513,7 @@ export class GameScreen {
   }
 
   planNews() {
-    if (this.newsTimer || !this.newsQueue.length) return;
+    if (this.newsTimer || !this.newsQueue.length || this.tutorial.active) return; // (tutorialClosed plans them)
     const now = Date.now();
     const end = this.startedAt + NEWS_END;
     const gap = now >= end ? 0 : Math.min(NEWS_GAP, (end - now) / this.newsQueue.length);
@@ -790,6 +797,7 @@ export class GameScreen {
     this.villageDirty = true;
     if (!e.repaired) return;
     const app = this.app;
+    app.haptics.play('celebrate');
     const b = this.game.village.building(e.id);
     app.audio.play('unlock');
     if (this.prefs.animations !== false && !this.prefs.lowGraphics) app.confetti.burst(window.innerWidth / 2, window.innerHeight / 3, 90);
@@ -946,13 +954,14 @@ export class GameScreen {
   }
 
   explainError(err) {
-    if (!err) return;
+    if (!err || this.tutorial.runError(err)) return; // (during the tutorial: one sentence in its bubble)
     const d = describeError(err, this.app.i18n, this.game);
     this.bridgy.explainError(err, d);
   }
 
   onResearch({ id }) {
     const app = this.app;
+    app.haptics.play();
     app.audio.play('unlock');
     if (this.prefs.animations !== false && !this.prefs.lowGraphics) app.confetti.burst(window.innerWidth / 2, window.innerHeight / 3, 70);
     const node = this.game.research.node(id);
@@ -1002,29 +1011,44 @@ export class GameScreen {
 
   onQuestComplete({ quest, next }) {
     const app = this.app;
+    app.haptics.play();
     app.audio.play('quest');
     this.questBar.render();
     this.questBar.flash();
+    if (this.tutorial.busy) return this.save(); // (the tutorial's own steps say it)
     const pages = [{ emotion: 'celebrating', text: quest.done || this.bridgy.pick('questDone') }];
     if (next) pages.push({ emotion: 'happy', text: app.i18n.t('ui.questLine', { title: next.title, text: next.text }) });
     this.bridgy.say(pages, { key: `quest:${quest.id}` });
     this.save();
   }
 
+  // A new farm asks «Առաջին անգա՞մ ես այստեղ» (js/ui/tutorial.js), one left halfway goes on with the tutorial;
+  // the news and a guest's reminder come after it.
   startStory() {
     if (this.destroyed) return;
-    if (!this.ui.introDone) {
-      this.bridgy.say(this.app.config.bridgy.intro, {
-        key: 'intro',
-        onDone: () => {
-          this.ui.introDone = true;
-          this.save();
-          setTimeout(() => this.greetCalendar(), 1500);
-        },
-      });
-    } else setTimeout(() => this.greetCalendar(), 1500);
-    if (this.app.account.isGuest) this.remindGuest();
     this.quests.check();
+    const state = this.tutorial.s.state;
+    this.introPending = state === 'ask' || state === 'on';
+    if (state === 'ask') this.tutorial.ask();
+    else if (state === 'on') this.tutorial.start();
+    else this.afterIntro();
+  }
+
+  afterIntro() {
+    this.introPending = false;
+    setTimeout(() => this.greetCalendar(), 1500);
+    if (this.app.account.isGuest) this.remindGuest();
+  }
+
+  // The tutorial (or the tree's 2 steps) closed. first: the student's own tutorial ended or was skipped (not a
+  // replay from the book): Bridgy's quiet minutes start now.
+  tutorialClosed(first) {
+    if (this.destroyed) return;
+    this.save();
+    if (first) this.startedAt = Date.now();
+    if (this.introPending) this.afterIntro();
+    this.planNews();
+    this.questBar.render();
   }
 
   // ------------------------------------------------------------------ controls
@@ -1404,8 +1428,10 @@ export class GameScreen {
     this.editor.destroy();
     this.farm.destroy();
     this.bridgy.destroy();
+    this.tutorial.destroy();
     if (this.research.isOpen) this.research.close();
     this.el.remove();
+    this.app.haptics.cancel();
   }
 }
 

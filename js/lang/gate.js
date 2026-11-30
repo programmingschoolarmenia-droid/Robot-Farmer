@@ -111,6 +111,38 @@ export function lintProgram(ast, isGameFunction) {
   return out;
 }
 
+// The tutorial's typing steps (js/ui/tutorial.js): does the code call `want` (a canonical command name) the way
+// the lesson shows it, name + () + ;? If not, the likeliest slip on the last line with something on it, for a tip:
+// 'semi' (no ;), 'parens' (no ()), 'shift' (9 or 0 typed for ( or ): Shift was missed), 'case' (Salto),
+// 'latin' (Armenian, Cyrillic, … letters or punctuation mixed in), 'other' (another command, written right), 'look' (anything
+// else); tip null while the start of the name is still being typed. canonical(name) -> canonical name or null;
+// shown: the name the student is told to write.
+export function commandLine(code, want, canonical, shown) {
+  const text = code.replace(/\/\/.*$/gm, '');
+  for (const m of text.matchAll(/([\p{L}_$][\p{L}\p{N}_$]*)\s*\(\s*\)\s*;/gu)) if (canonical(m[1]) === want) return { ok: true, tip: null };
+  const line = text.split('\n').map((l) => l.trim()).filter(Boolean).pop();
+  if (!line) return { ok: false, tip: null };
+  const m = line.match(/^([\p{L}\p{N}_$]*)(.*)$/u);
+  const name = m[1];
+  const rest = m[2].replace(/\s+/g, '');
+  const canon = name && canonical(name);
+  const notLatin = /[^\x00-\x7F]/; // (a name in Armenian letters that the game knows, սալտո, was already right)
+  const tip = (t) => ({ ok: false, tip: t });
+  if (canon && canon !== want) return tip(/^\(\);?$/.test(rest) ? 'other' : 'look');
+  if (canon === want) {
+    if (/^\(\)[:,.]?$/.test(rest)) return tip('semi');
+    if (/^[()90;]+$/.test(rest) && /[90]/.test(rest)) return tip('shift');
+    if (notLatin.test(rest)) return tip('latin');
+    return tip(rest.startsWith('(') ? 'look' : 'parens');
+  }
+  if (name && canonical(name.toLowerCase()) === want) return tip('case');
+  const digits = name.match(/^(.+?)[90]+$/);
+  if (digits && canonical(digits[1]) === want) return tip('shift');
+  if (notLatin.test(line)) return tip('latin');
+  if (!rest && shown && shown.startsWith(name)) return tip(null); // still typing the name
+  return tip('look');
+}
+
 // ctx: {
 //   isSyntaxUnlocked(feature) -> bool
 //   globalStatus(name) -> 'unlocked' | 'locked' | 'unknown'

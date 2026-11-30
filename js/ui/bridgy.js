@@ -7,9 +7,11 @@ const TOAST_QUEUE = 5; // messages waiting at most (the oldest goes)
 
 export class Bridgy {
   // onPoint(text): what Bridgy says now (his dialog and his toast, '' when silent), to light up the buttons he names.
-  constructor({ app, codeKind, onShowLine, getHelpContext, onPoint }) {
+  // held(): his bubbles wait while it is true (the first-time tutorial is on).
+  constructor({ app, codeKind, onShowLine, getHelpContext, onPoint, held }) {
     this.app = app;
     this.onPoint = onPoint || (() => {});
+    this.held = held || (() => false);
     this.i18n = app.i18n;
     this.cfg = app.config.bridgy;
     this.codeKind = codeKind || (() => null);
@@ -176,6 +178,7 @@ export class Bridgy {
             this.type(right ? quiz.right : quiz.wrong);
             if (right) {
               this.quizSolved = true;
+              this.app.haptics.play('light');
               this.renderButtons(this.conv.pages[this.page]);
             }
           },
@@ -286,7 +289,7 @@ export class Bridgy {
 
   nextToast() {
     clearTimeout(this.waitTimer);
-    const wait = this.toastQueue.length && this.coding();
+    const wait = this.toastQueue.length && (this.coding() || this.held());
     const next = (this.toastNow = wait ? null : this.toastQueue.shift() || null);
     this.point();
     if (wait) this.waitTimer = setTimeout(() => this.nextToast(), 1000);

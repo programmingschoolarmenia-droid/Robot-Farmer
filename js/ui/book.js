@@ -5,6 +5,7 @@ import { openModal } from './modal.js';
 import { SYNTAX_FEATURES } from '../lang/gate.js';
 
 const TABS = [
+  ['tutorial', 'compass', 'ui.helpTutorial'], // (the farm's book only: watch the first-time tutorial again)
   ['commands', 'book', 'ui.helpCommands'],
   ['js', 'js', 'ui.helpJs'],
   ['plants', 'sprout', 'ui.helpPlants'],
@@ -12,16 +13,24 @@ const TABS = [
 ];
 const NOTE_ICONS = { math: 'puzzle', code: 'code', cipher: 'key', fact: 'sunflower' };
 
-// On the ranch (game = the Ranch) the book has its commands and the JavaScript topics.
-export function openBook({ app, game, tab = 'commands' }) {
+// On the ranch (game = the Ranch) the book has its commands and the JavaScript topics. onTutorial(): starts the
+// tutorial again (its tab shows only with it).
+export function openBook({ app, game, tab = 'commands', onTutorial = null }) {
   const t = app.i18n.t;
   const list = h('div', { class: 'book-list' });
   const search = h('input', { class: 'input book-search', type: 'search', placeholder: t('ui.bookSearch'), oninput: () => filter() });
-  const tabs = TABS.filter(([id]) => !game.isRanch || id === 'commands' || id === 'js');
+  const tabs = TABS.filter(([id]) => (id === 'tutorial' ? onTutorial && !game.isRanch : !game.isRanch || id === 'commands' || id === 'js'));
   const tabButtons = tabs.map(([id, ico, label]) => h('button', { class: 'login-tab', dataset: { tab: id }, onclick: () => show(id) }, icon(app.sprites, ico), ' ', phoneText(t, label.slice(3))));
   const nothing = h('div', { class: 'board-note', hidden: true }, t('ui.bookNothing'));
   const show = (id) => {
     for (const b of tabButtons) b.classList.toggle('active', b.dataset.tab === id);
+    search.hidden = id === 'tutorial';
+    if (id === 'tutorial') {
+      const tut = app.config.bridgy.tutorial;
+      const watch = h('button', { class: 'btn btn-gold', onclick: () => (book.close(), onTutorial()) }, tut.bookButton);
+      list.replaceChildren(h('div', { class: 'book-card book-tutorial' }, h('img', { class: 'pixel', src: app.config.bridgy.avatar || 'assets/bridgy/bridgy-head.png', alt: '' }), h('p', {}, tut.book), watch));
+      return;
+    }
     const { cards, locked } = buildCards(app, game, id);
     list.replaceChildren(...cards, nothing, locked ? h('div', { class: 'book-locked' }, t(id === 'notes' ? 'ui.notesLocked' : 'ui.bookLocked', { n: locked })) : '');
     filter();
@@ -36,7 +45,7 @@ export function openBook({ app, game, tab = 'commands' }) {
     }
     nothing.hidden = shown > 0;
   };
-  openModal({
+  const book = openModal({
     title: [icon(app.sprites, 'book'), ` ${t('ui.bookTitle')}`],
     className: 'book-modal',
     body: [h('div', { class: 'login-tabs' }, tabButtons), search, list],

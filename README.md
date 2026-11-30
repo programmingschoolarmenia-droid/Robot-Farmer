@@ -3,6 +3,8 @@
 A browser game for learning JavaScript: students write code that drives a drone on a
 farm, buy research to unlock new plants, functions and JavaScript features, and Bridgy
 the robot teaches them with lessons, quizzes, quests and hints (never ready-made answers).
+A new player gets an optional 2–3 minute tutorial: Bridgy lights up one part of the screen at a
+time, and the student writes and runs their first two commands themselves.
 The game speaks Armenian, English and Russian: the interface and the game commands follow the
 player's language (`havaqel()` / `gather()` / `sobrat()`, `gnal(Aj)` / `go(Right)` /
 `idti(Vpravo)`), and every language's names always work. JavaScript itself (`while`, `if`, `let`,

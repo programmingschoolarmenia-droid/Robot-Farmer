@@ -7,6 +7,7 @@ import { Accounts } from './storage/account.js';
 import { LoginScreen, accountErrorText } from './ui/account.js';
 import { GameScreen } from './ui/gameScreen.js';
 import { GameAudio } from './audio.js';
+import { GameHaptics } from './haptics.js';
 import { Confetti } from './ui/confetti.js';
 import { h, closeOnTap } from './ui/dom.js';
 import { WORDS } from './core/util.js';
@@ -98,6 +99,7 @@ async function boot() {
     account,
     root,
     audio: new GameAudio(),
+    haptics: new GameHaptics(),
     confetti: new Confetti(),
     prefs: { animations: true, lowGraphics: false },
     toast(text, kind = '') {
