@@ -130,7 +130,7 @@ export class ResearchTree {
     this.fit(selectId);
     this.refresh();
     if (selectId) this.select(selectId);
-    this.unback = onBack(() => this.close()); // the phone's Back key closes it
+    this.unback = onBack(() => this.close(), this.el); // the phone's Back key closes it
     this.onChange();
   }
 

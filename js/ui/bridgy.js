@@ -96,7 +96,7 @@ export class Bridgy {
   start(conv) {
     this.fresh = this.root.hidden; // just opening: no picture to swap out
     // One Back step while the dialog is on screen (the next conversation in the queue keeps it).
-    if (!this.unback) this.unback = onBack(() => this.closeAll());
+    if (!this.unback) this.unback = onBack(() => this.closeAll(), this.root);
     this.conv = conv;
     this.page = conv.resumeAt || 0;
     this.root.hidden = false;

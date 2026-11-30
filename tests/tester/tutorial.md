@@ -11,6 +11,8 @@ Code: `js/ui/tutorial.js`, `css/tutorial.css`, `js/lang/gate.js` (`commandLine`)
 - [ ] «Բաց թողնել» skips at once; Bridgy's bubble names the book's «Ինչպես խաղալ» and «Բրիջի, օգնի՛ր» glows. A skipped farm without wheat after 3 minutes of play gets Bridgy's offer once.
 - [ ] Nothing else talks over it: no news (luck, season, weather), no guest reminder, no «first task done» dialog; they come after it.
 - [ ] After it, the first time Research opens: the `while` card, then «Գնել» (or its price and «Լավ»); after buying, Bridgy's usual `while` lesson.
-- [ ] Bridgy's book → «Ինչպես խաղալ» (short «Ուսուցում» under 400 px) replays it; with the first wheat already there, every step only shows, and the student's code stays exactly as it was.
+- [ ] Bridgy's book → «Ինչպես խաղալ» (short «Ուսուցում» on phones and tablets) replays it; with the first wheat already there, every step only shows, and the student's code stays exactly as it was.
 - [ ] Low graphics: no animations, the text appears at once. The large font: the bubble still fits (it scrolls inside, «Հաջորդը» stays reachable).
 - [ ] English and Russian: every text translated, command names `{flip}`/`{harvest}` in the language's own names, button names in quotes match the buttons.
+- [ ] A double-tap on «Խաղալ որպես հյուր» or «Գրանցվել» (second tap 100–400 ms later): the window slides in under the finger; the second tap must not flip the switch off.
+- [ ] Small phones in the app (360×592, 320×568): on arriving at step 5 the arrow points at line 1 and the bubble leaves the code and the keys visible before the keyboard opens.

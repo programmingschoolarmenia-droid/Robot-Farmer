@@ -33,7 +33,7 @@ export function openModal({ title, body, buttons = [], onClose, width, className
   const backdrop = h('div', { class: 'modal-backdrop', onmousedown: (e) => e.target === backdrop && close() }, modal);
   document.body.append(backdrop);
   document.addEventListener('keydown', onKey, true);
-  const unback = onBack(close); // the phone's Back key closes it
+  const unback = onBack(close, backdrop); // the phone's Back key closes it
   return { close, modal };
 }
 

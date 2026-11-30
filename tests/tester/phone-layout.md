@@ -16,3 +16,4 @@ Code: `css/mobile.css`, `js/main.js` (`.typing`, `.keyboard`), `js/ui/editor.js`
 - [ ] Large font («Մեծ») at 320: no page wider than the screen (loom 4th tab, settings «Մեծ», farm header chips).
 - [ ] 320–360: Bridgy's dialog (quiz answers, help menu, error dialog with «Ցույց տուր») fits without cut buttons or words split mid-number.
 - [ ] Android app build: `diff -rq js mobile/www/js` is empty (run `npm run web` first), and Back with a window open closes the window, not the app (needs a Back handler, e.g. `@capacitor/app`).
+- [ ] Back with Bridgy's dialog over a full-screen view (research tree, village): the dialog on top closes first.

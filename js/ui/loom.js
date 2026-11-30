@@ -27,7 +27,7 @@ export class LoomScreen {
     );
     container.append(this.el);
     this.setTab('Loom');
-    this.unback = onBack(() => this.close()); // the phone's Back key closes it
+    this.unback = onBack(() => this.close(), this.el); // the phone's Back key closes it
   }
 
   get palette() {
